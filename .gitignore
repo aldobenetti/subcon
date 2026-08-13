@@ -40,6 +40,7 @@ llama-bin/
 *.log
 benchmark_results.json
 query/
+eval_results.json
 
 # IDE / OS specific
 .vscode/
