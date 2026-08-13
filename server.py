@@ -82,13 +82,20 @@ LLAMA_HOST = "127.0.0.1"
 LLAMA_PORT = 8081
 LLAMA_CTX = 250000
 LLAMA_PARALLEL = 1
-LLAMA_CACHE_TYPE_K = "q4_0"
-LLAMA_CACHE_TYPE_V = "q4_0"
+LLAMA_CACHE_TYPE_K = "q8_0"
+LLAMA_CACHE_TYPE_V = "q8_0"
 LLAMA_FLASH_ATTN = "on"
+LLAMA_TEMPERATURE = 0.7
+LLAMA_TOP_P = 0.8
+LLAMA_TOP_K = 20
+LLAMA_MIN_P = 0.0
+LLAMA_PRESENCE_PENALTY = 1.5
+LLAMA_REPEAT_PENALTY = 1.0
 LLAMA_BATCH_SIZE = 8192
 LLAMA_UBATCH_SIZE = 1024
 LLAMA_LOG_FILE = "llama-server.log"
 LLAMA_MAX_OUTPUT_TOKENS = 4096
+LLAMA_LOG_VERBOSE = True
 KNOWLEDGE_FILE = "skills-medium.txt"
 
 if not os.path.exists(KNOWLEDGE_FILE):
@@ -118,6 +125,9 @@ def build_llama_server_cmd(*, model_path=MODEL_PATH, host=LLAMA_HOST, port=LLAMA
                            parallel=LLAMA_PARALLEL, flash_attn=LLAMA_FLASH_ATTN, spec_type=None,
                            spec_draft_n_max=None, cache_type_k=LLAMA_CACHE_TYPE_K, cache_type_v=LLAMA_CACHE_TYPE_V,
                            batch_size=LLAMA_BATCH_SIZE, ubatch_size=LLAMA_UBATCH_SIZE,
+                           temperature=LLAMA_TEMPERATURE, top_p=LLAMA_TOP_P, top_k=LLAMA_TOP_K,
+                           min_p=LLAMA_MIN_P, presence_penalty=LLAMA_PRESENCE_PENALTY,
+                           repeat_penalty=LLAMA_REPEAT_PENALTY,
                            extra_flags=()):
     """Costruisce la command line di llama-server. I flag opzionali vengono
     aggiunti solo se valorizzati (not None)."""
@@ -129,6 +139,8 @@ def build_llama_server_cmd(*, model_path=MODEL_PATH, host=LLAMA_HOST, port=LLAMA
         "--n-gpu-layers", str(n_gpu_layers),
         "--ctx-size", str(ctx_size),
     ]
+    if LLAMA_LOG_VERBOSE:
+        cmd += ["--verbose"]
     if reasoning is not None:
         cmd += ["--reasoning", reasoning]
     if parallel is not None:
@@ -147,6 +159,18 @@ def build_llama_server_cmd(*, model_path=MODEL_PATH, host=LLAMA_HOST, port=LLAMA
         cmd += ["--batch-size", str(batch_size)]
     if ubatch_size is not None:
         cmd += ["--ubatch-size", str(ubatch_size)]
+    if temperature is not None:
+        cmd += ["--temp", str(temperature)]
+    if top_p is not None:
+        cmd += ["--top-p", str(top_p)]
+    if top_k is not None:
+        cmd += ["--top-k", str(top_k)]
+    if min_p is not None:
+        cmd += ["--min-p", str(min_p)]
+    if presence_penalty is not None:
+        cmd += ["--presence-penalty", str(presence_penalty)]
+    if repeat_penalty is not None:
+        cmd += ["--repeat-penalty", str(repeat_penalty)]
     if extra_flags:
         cmd += list(extra_flags)
     return cmd
@@ -247,12 +271,20 @@ def wait_for_llama_server(proc, port=LLAMA_PORT, host=LLAMA_HOST, timeout=180, s
     raise RuntimeError(f"Timeout: llama-server non pronto dopo {timeout}s. Vedi llama-server.log")
 
 
-def chat_completion_raw(messages, max_tokens, temperature=0.0,
+def chat_completion_raw(messages, max_tokens, temperature=LLAMA_TEMPERATURE,
+                        top_p=LLAMA_TOP_P, top_k=LLAMA_TOP_K, min_p=LLAMA_MIN_P,
+                        presence_penalty=LLAMA_PRESENCE_PENALTY, repeat_penalty=LLAMA_REPEAT_PENALTY,
                         port=LLAMA_PORT, host=LLAMA_HOST, timeout=600, cache_prompt=True):
     payload = {
         "messages": messages,
         "max_tokens": max_tokens,
         "temperature": temperature,
+        "top_p": top_p,
+        "top_k": top_k,
+        "min_p": min_p,
+        "presence_penalty": presence_penalty,
+        "frequency_penalty": 0.0,
+        "repeat_penalty": repeat_penalty,
         "cache_prompt": cache_prompt,
     }
     body = json.dumps(payload).encode("utf-8")
@@ -265,9 +297,12 @@ def chat_completion_raw(messages, max_tokens, temperature=0.0,
         return json.loads(resp.read().decode("utf-8"))
 
 
-def chat_completion(messages, max_tokens, temperature=0.0, port=LLAMA_PORT, host=LLAMA_HOST,
-                    cache_prompt=True):
-    data = chat_completion_raw(messages, max_tokens, temperature, port, host, cache_prompt=cache_prompt)
+def chat_completion(messages, max_tokens, temperature=LLAMA_TEMPERATURE,
+                    top_p=LLAMA_TOP_P, top_k=LLAMA_TOP_K, min_p=LLAMA_MIN_P,
+                    presence_penalty=LLAMA_PRESENCE_PENALTY, repeat_penalty=LLAMA_REPEAT_PENALTY,
+                    port=LLAMA_PORT, host=LLAMA_HOST, cache_prompt=True):
+    data = chat_completion_raw(messages, max_tokens, temperature, top_p, top_k, min_p,
+                               presence_penalty, repeat_penalty, port, host, cache_prompt=cache_prompt)
     return data["choices"][0]["message"]["content"]
 
 
@@ -278,7 +313,7 @@ def extract_from_local_memory(query: str, port=LLAMA_PORT, host=LLAMA_HOST,
         {"role": "system", "content": SYSTEM_PROMPT_LLAMA},
         {"role": "user", "content": f"<query>\n{query}\n</query>"},
     ]
-    return chat_completion(messages=messages, max_tokens=max_tokens, temperature=0.0, port=port, host=host)
+    return chat_completion(messages=messages, max_tokens=max_tokens, port=port, host=host)
 
 
 # ==========================================
@@ -305,8 +340,23 @@ SYSTEM_PROMPT_GEMINI = "Sei l'Assistente Principale. Prima di dare indicazioni t
 
 GEMINI_TOOLS = [{"type": "function", **search_skill_function}]
 
+GEMINI_CALL_INTERVAL = 31
+_last_gemini_call_time = None
+
+
+def _wait_gemini_rate_limit():
+    """Forza un intervallo minimo (GEMINI_CALL_INTERVAL) tra chiamate Gemini consecutive."""
+    global _last_gemini_call_time
+    now = time.time()
+    if _last_gemini_call_time is not None:
+        elapsed = now - _last_gemini_call_time
+        if elapsed < GEMINI_CALL_INTERVAL:
+            time.sleep(GEMINI_CALL_INTERVAL - elapsed)
+    _last_gemini_call_time = time.time()
+
 
 def gemini_interaction(previous_id, input_value):
+    _wait_gemini_rate_limit()
     return client.interactions.create(
         model=GEMINI_MODEL,
         system_instruction=SYSTEM_PROMPT_GEMINI,

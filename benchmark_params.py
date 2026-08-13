@@ -120,8 +120,8 @@ def run_combo(name, overrides):
 
         sampler = GpuSampler()
         sampler.start()
-        data = server.chat_completion_raw(build_messages(), max_tokens=MAX_TOKENS, temperature=0.0,
-                                          cache_prompt=False)
+        data = server.chat_completion_raw(build_messages(), max_tokens=MAX_TOKENS,
+                                          temperature=server.LLAMA_TEMPERATURE, cache_prompt=False)
         sampler.stop()
         t = data.get("timings", {})
         result = {
