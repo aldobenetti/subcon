@@ -3,6 +3,7 @@ import ctypes
 import ctypes.wintypes
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -29,6 +30,48 @@ except FileNotFoundError:
     sys.exit(1)
 
 client = genai.Client(api_key=api_key)
+
+RETRY_TRANSIENT_CODES = {429, 500, 502, 503, 504}
+RETRY_IN_RE = re.compile(r"Please retry in ([\d.]+)s", re.IGNORECASE)
+
+
+def create_interaction_with_retry(model, system_instruction, input_value,
+                                  max_retries=3, base_delay=2.0, **kwargs):
+    """Wrapper robusto su client.interactions.create: ritenta gli errori transitori comuni
+    (429 too_many_requests, 5xx, timeout di rete). Per il 429 estrae l'hint
+    'Please retry in Xs' e attende quel tempo prima di riprovare."""
+    attempt = 0
+    while True:
+        try:
+            return client.interactions.create(
+                model=model,
+                system_instruction=system_instruction,
+                input=input_value,
+                **kwargs
+            )
+        except Exception as e:
+            code = getattr(e, "code", None)
+            text = str(e).lower()
+            is_transient = (
+                code in RETRY_TRANSIENT_CODES
+                or "too_many_requests" in text
+                or isinstance(e, (ConnectionError, TimeoutError, OSError))
+            )
+            if not is_transient:
+                raise
+
+            attempt += 1
+            if attempt > max_retries:
+                print(f"⚠️ [Retry] Superati {max_retries} tentativi per errore: {e}")
+                raise
+
+            match = RETRY_IN_RE.search(str(e))
+            if match:
+                delay = float(match.group(1)) + 0.5
+            else:
+                delay = min(base_delay * (2 ** (attempt - 1)), 60.0)
+            print(f"⏳ [Retry] Errore transitorio ({e}). Attesa {delay:.1f}s, tentativo {attempt}/{max_retries}...")
+            time.sleep(delay)
 
 # ==========================================
 # 2. SETUP MEMORIA LOCALE (llama-server)

@@ -61,7 +61,7 @@ def run_inquisitor(skills_content: str, num_questions: int = 10) -> list:
     
     prompt = f"<knowledge_base>\n{skills_content}\n</knowledge_base>\n\nGenera esattamente {num_questions} quesiti di test in formato JSON puro."
     
-    response = server.client.interactions.create(
+    response = server.create_interaction_with_retry(
         model=server.GEMINI_MODEL,
         system_instruction=system_instruction,
         input=prompt
@@ -104,7 +104,7 @@ def run_judge_evaluation(skills_content: str, question: str, response_text: str)
         "Fornisci la valutazione in formato JSON puro con le chiavi 'voto' e 'valutazione_estesa'."
     )
     
-    resp = server.client.interactions.create(
+    resp = server.create_interaction_with_retry(
         model=server.GEMINI_MODEL,
         system_instruction=system_instruction,
         input=input_payload
@@ -147,7 +147,7 @@ def run_god_summary(evaluations: list) -> str:
         "valutazione_estesa": item.get("valutazione_estesa")
     } for item in evaluations], ensure_ascii=False, indent=2)
     
-    resp = server.client.interactions.create(
+    resp = server.create_interaction_with_retry(
         model=server.GEMINI_MODEL,
         system_instruction=system_instruction,
         input=f"Ecco i dati delle valutazioni dei test:\n{summary_input}\n\nGenera il resoconto Markdown dettagliato."
@@ -234,16 +234,20 @@ def main():
             
         # Judge valuta la risposta
         print(f"⚖️ [Judge] Valutazione in corso...")
+        judge_ok = False
         try:
             judge_res = run_judge_evaluation(skills_content, question_text, llama_response)
             voto = judge_res.get("voto", 0)
             valutazione = judge_res.get("valutazione_estesa", "")
             print(f"⭐ Voto assegnato: {voto}/100")
+            judge_ok = True
         except Exception as e:
             print(f"❌ Errore nella valutazione di Judge: {e}")
-            voto = 0
-            valutazione = f"Errore di valutazione: {e}"
-            
+
+        if not judge_ok:
+            print(f"⛔ Domanda ID {q_id} NON salvata: la valutazione non è andata a buon fine.")
+            continue
+
         # Aggiornamento del file JSON completo ad ogni step
         full_evaluations.append({
             "id": q_id,
