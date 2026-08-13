@@ -88,6 +88,7 @@ LLAMA_FLASH_ATTN = "on"
 LLAMA_BATCH_SIZE = 8192
 LLAMA_UBATCH_SIZE = 1024
 LLAMA_LOG_FILE = "llama-server.log"
+LLAMA_MAX_OUTPUT_TOKENS = 4096
 KNOWLEDGE_FILE = "skills-medium.txt"
 
 if not os.path.exists(KNOWLEDGE_FILE):
@@ -98,8 +99,8 @@ with open(KNOWLEDGE_FILE, "r", encoding="utf-8") as f:
     knowledge_base = f.read()
 
 SYSTEM_PROMPT_LLAMA = f"""<system_instructions>
-Sei l'Unità di Memoria Esterna (EMU). Fornisci risposte chiare, strutturate, esaurienti ma sintetiche e mirate, basandoti ESCLUSIVAMENTE sulla knowledge base.
-Evita divagazioni o risposte eccessivamente telegrafiche; spiega chiaramente i punti chiave in modo ordinato.
+Sei l'Unità di Memoria Esterna (EMU). Fornisci risposte tecniche chiare e strutturate ma sintetiche e mirate, basandoti ESCLUSIVAMENTE sulla knowledge base.
+Evita divagazioni o risposte eccessivamente lunghe; spiega i punti chiave in modo ordinato.
 Se l'informazione non c'è, rispondi SOLO: "404_SKILL_NOT_FOUND".
 </system_instructions>
 
@@ -270,13 +271,14 @@ def chat_completion(messages, max_tokens, temperature=0.0, port=LLAMA_PORT, host
     return data["choices"][0]["message"]["content"]
 
 
-def extract_from_local_memory(query: str, port=LLAMA_PORT, host=LLAMA_HOST) -> str:
+def extract_from_local_memory(query: str, port=LLAMA_PORT, host=LLAMA_HOST,
+                              max_tokens=LLAMA_MAX_OUTPUT_TOKENS) -> str:
     """Funzione helper che interroga il modello locale via llama-server."""
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT_LLAMA},
         {"role": "user", "content": f"<query>\n{query}\n</query>"},
     ]
-    return chat_completion(messages=messages, max_tokens=4096, temperature=0.0, port=port, host=host)
+    return chat_completion(messages=messages, max_tokens=max_tokens, temperature=0.0, port=port, host=host)
 
 
 # ==========================================
@@ -291,7 +293,7 @@ search_skill_function = {
         "properties": {
             "query": {
                 "type": "string",
-                "description": "La stringa di ricerca concisa (es. 'procedura reset password', 'regole server')."
+                "description": "La stringa di ricerca chiara e concisa (es. 'Descrivi la procedura di reset password dell account utente', 'Come connettersi a Gemini usando le API genai')."
             }
         },
         "required": ["query"],

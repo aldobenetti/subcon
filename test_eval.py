@@ -64,7 +64,7 @@ def run_inquisitor(skills_content: str, num_questions: int = 10) -> list:
     response = server.create_interaction_with_retry(
         model=server.GEMINI_MODEL,
         system_instruction=system_instruction,
-        input=prompt
+        input_value=prompt
     )
     
     output_text = getattr(response, "output_text", None)
@@ -107,7 +107,7 @@ def run_judge_evaluation(skills_content: str, question: str, response_text: str)
     resp = server.create_interaction_with_retry(
         model=server.GEMINI_MODEL,
         system_instruction=system_instruction,
-        input=input_payload
+        input_value=input_payload
     )
     
     out_text = getattr(resp, "output_text", None)
@@ -150,7 +150,7 @@ def run_god_summary(evaluations: list) -> str:
     resp = server.create_interaction_with_retry(
         model=server.GEMINI_MODEL,
         system_instruction=system_instruction,
-        input=f"Ecco i dati delle valutazioni dei test:\n{summary_input}\n\nGenera il resoconto Markdown dettagliato."
+        input_value=f"Ecco i dati delle valutazioni dei test:\n{summary_input}\n\nGenera il resoconto Markdown dettagliato."
     )
     
     report_text = getattr(resp, "output_text", None)
