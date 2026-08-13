@@ -168,7 +168,7 @@ def run_god_summary(evaluations: list) -> str:
 
 def main():
     print("=" * 60)
-    print("🚀 AVVIO ECOSISTEMA DI VALUTAZIONE MULTI-AGENTE (test_eval.py)")
+    print("🚀 AVVIO ECOSISTEMA DI VALUTAZIONE MULTI-AGENTE (bench_eval.py)")
     print("=" * 60)
     
     # 1. Verifica connessione a llama-server attivo

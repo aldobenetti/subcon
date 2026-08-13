@@ -42,6 +42,7 @@ def create_interaction_with_retry(model, system_instruction, input_value,
     'Please retry in Xs' e attende quel tempo prima di riprovare."""
     attempt = 0
     while True:
+        _wait_gemini_rate_limit()
         try:
             return client.interactions.create(
                 model=model,
@@ -76,14 +77,14 @@ def create_interaction_with_retry(model, system_instruction, input_value,
 # ==========================================
 # 2. SETUP MEMORIA LOCALE (llama-server)
 # ==========================================
-MODEL_PATH = r"T:\llm\models\Qwen3.5-0.8B-Q8_0.gguf"
+MODEL_PATH = r"T:\llm\models\Qwen3.5-2B-Q4_K_M.gguf"
 LLAMA_SERVER_EXE = r"llama-bin\llama-server.exe"
 LLAMA_HOST = "127.0.0.1"
 LLAMA_PORT = 8081
-LLAMA_CTX = 250000
+LLAMA_CTX = 131072
 LLAMA_PARALLEL = 1
-LLAMA_CACHE_TYPE_K = "q8_0"
-LLAMA_CACHE_TYPE_V = "q8_0"
+LLAMA_CACHE_TYPE_K = "q4_0"
+LLAMA_CACHE_TYPE_V = "q4_0"
 LLAMA_FLASH_ATTN = "on"
 LLAMA_TEMPERATURE = 0.7
 LLAMA_TOP_P = 0.8
@@ -96,7 +97,7 @@ LLAMA_UBATCH_SIZE = 1024
 LLAMA_LOG_FILE = "llama-server.log"
 LLAMA_MAX_OUTPUT_TOKENS = 4096
 LLAMA_LOG_VERBOSE = True
-KNOWLEDGE_FILE = "skills-medium.txt"
+KNOWLEDGE_FILE = "skills-small.txt"
 
 if not os.path.exists(KNOWLEDGE_FILE):
     with open(KNOWLEDGE_FILE, "w", encoding="utf-8") as f:
@@ -140,7 +141,7 @@ def build_llama_server_cmd(*, model_path=MODEL_PATH, host=LLAMA_HOST, port=LLAMA
         "--ctx-size", str(ctx_size),
     ]
     if LLAMA_LOG_VERBOSE:
-        cmd += ["--verbose"]
+        cmd += ["-lv", "5"]
     if reasoning is not None:
         cmd += ["--reasoning", reasoning]
     if parallel is not None:
@@ -356,11 +357,10 @@ def _wait_gemini_rate_limit():
 
 
 def gemini_interaction(previous_id, input_value):
-    _wait_gemini_rate_limit()
-    return client.interactions.create(
+    return create_interaction_with_retry(
         model=GEMINI_MODEL,
         system_instruction=SYSTEM_PROMPT_GEMINI,
-        input=input_value,
+        input_value=input_value,
         previous_interaction_id=previous_id,
         tools=GEMINI_TOOLS,
     )
