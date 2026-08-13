@@ -1,0 +1,1800 @@
+﻿### Gemini API Docs ###
+
+The Gemini API is the fastest path from prompt to production with Gemini, Veo,
+Nano Banana, and more. It lets you integrate these generative models into your
+applications to generate text and images, analyze multimodal inputs, and build
+conversational agents.
+
+The **Interactions API** is the best way to build with Gemini API and Gemini
+models and agents. Learn more in the [Interactions API
+Overview](https://ai.google.dev/gemini-api/docs/interactions-overview).
+
+### Python
+
+    from google import genai
+
+    client = genai.Client()
+
+    interaction = client.interactions.create(
+        model="gemini-3.6-flash",
+        input="Explain how AI works in a few words"
+    )
+
+    print(interaction.output_text)
+
+### JavaScript
+
+    import { GoogleGenAI } from "@google/genai";
+
+    const ai = new GoogleGenAI({});
+
+    const interaction = await ai.interactions.create({
+      model: "gemini-3.6-flash",
+      input: "Explain how AI works in a few words",
+    });
+
+    console.log(interaction.output_text);
+
+### REST
+
+    curl -X POST "https://generativelanguage.googleapis.com/v1beta/interactions" \
+      -H "x-goog-api-key: $GEMINI_API_KEY" \
+      -H 'Content-Type: application/json' \
+      -d '{
+        "model": "gemini-3.6-flash",
+        "input": "Explain how AI works in a few words"
+      }'
+
+[Start building](https://ai.google.dev/gemini-api/docs/quickstart) Follow our getting started guide to get an API key and make your first API call in minutes.
+
+*** ** * ** ***
+
+## Meet the models
+
+[View all](https://ai.google.dev/gemini-api/docs/models) [Gemini 3.1 Pro
+New
+Our most intelligent model, the best in the world for multimodal understanding, all built on state-of-the-art reasoning.](https://ai.google.dev/gemini-api/docs/models/gemini-3.1-pro-preview) [Gemini 3.6 Flash
+New
+Frontier-class performance rivaling larger models at a fraction of the cost.](https://ai.google.dev/gemini-api/docs/models/gemini-3.6-flash) [Gemini 3.5 Flash-Lite
+New
+High-volume, cost-sensitive model optimized for low-latency high throughput subagent tasks.](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite) [Gemini 3 Flash
+Frontier-class performance rivaling larger models at a fraction of the cost.](https://ai.google.dev/gemini-api/docs/models/gemini-3-flash-preview) [Nano Banana 2 and Nano Banana Pro
+State-of-the-art image generation and editing models.](https://ai.google.dev/gemini-api/docs/image-generation) [Veo 3.1
+Our state-of-the-art video generation model, with native audio.](https://ai.google.dev/gemini-api/docs/video) [Gemini Robotics
+A vision-language model (VLM) that brings Gemini's agentic capabilities to robotics and enables advanced reasoning in the physical world.](https://ai.google.dev/gemini-api/docs/robotics-overview)
+
+## Explore Capabilities
+
+[Native Image Generation (Nano Banana)
+Generate and edit highly contextual images natively with Gemini 2.5 Flash Image.](https://ai.google.dev/gemini-api/docs/image-generation) [Long Context
+Input millions of tokens to Gemini models and derive understanding from unstructured images, videos, and documents.](https://ai.google.dev/gemini-api/docs/long-context) [Structured Outputs
+Constrain Gemini to respond with JSON, a structured data format suitable for automated processing.](https://ai.google.dev/gemini-api/docs/structured-output) [Function Calling
+Build agentic workflows by connecting Gemini to external APIs and tools.](https://ai.google.dev/gemini-api/docs/function-calling) [Video Generation with Veo 3.1
+Create high-quality video content from text or image prompts with our state-of-the-art model.](https://ai.google.dev/gemini-api/docs/video) [Voice Agents with Live API
+Build real-time voice applications and agents with the Live API.](https://ai.google.dev/gemini-api/docs/live) [Tools
+Connect Gemini to the world through built-in tools like Google Search, URL Context, Google Maps, Code Execution and Computer Use.](https://ai.google.dev/gemini-api/docs/tools) [Document Understanding
+Process up to 1000 pages of PDF files with full multimodal understanding or other text-based file types.](https://ai.google.dev/gemini-api/docs/document-processing) [Thinking
+Explore how thinking capabilities improve reasoning for complex tasks and agents.](https://ai.google.dev/gemini-api/docs/thinking) [Google AI Studio
+Test prompts, manage your API keys, monitor usage, and build prototypes.](https://aistudio.google.com) [Developer Community
+Ask questions and find solutions from other developers and Google engineers.](https://discuss.ai.google.dev/c/gemini-api/4) [API Reference
+Find detailed information about the Gemini API in the official reference documentation.](https://ai.google.dev/api) [Status
+Check the status of Gemini API, Google AI Studio, and our model services.](https://aistudio.google.com/status)
+
+
+### Environments in Managed Agents ###
+
+Environments are managed Linux sandboxes that give agents an isolated place to
+execute code and persist files. They are decoupled from interaction context, so you can reuse the same environment across multiple interactions or start fresh at any time.
+
+The following example demonstrates how to create an interaction with a fresh
+remote environment and retrieve its ID:
+
+### Python
+
+    from google import genai
+
+    client = genai.Client()
+
+    interaction = client.interactions.create(
+        agent="antigravity-preview-05-2026",
+        input="Install pandas and matplotlib, verify the imports, and print the versions.",
+        environment="remote",
+    )
+
+    print(f"Environment ID: {interaction.environment_id}")
+
+### JavaScript
+
+    import { GoogleGenAI } from "@google/genai";
+
+    const client = new GoogleGenAI({});
+
+    const interaction = await client.interactions.create({
+        agent: "antigravity-preview-05-2026",
+        input: "Install pandas and matplotlib, verify the imports, and print the versions.",
+        environment: "remote",
+    });
+
+    console.log(`Environment ID: ${interaction.environment_id}`);
+
+### REST
+
+    curl -X POST "https://generativelanguage.googleapis.com/v1beta/interactions" \
+    -H "Content-Type: application/json" \
+    -H "x-goog-api-key: $GEMINI_API_KEY" \
+    -d '{
+        "agent": "antigravity-preview-05-2026",
+        "input": "Install pandas and matplotlib, verify the imports, and print the versions.",
+        "environment": "remote"
+    }'
+
+## The `environment` parameter
+
+The `environment` parameter accepts three forms:
+
+| Form | Example | When to use |
+|---|---|---|
+| `"remote"` | `environment="remote"` | Provision a fresh sandbox. |
+| Environment ID | `environment="env_abc123"` | Reuse an existing sandbox with all its files and packages. |
+| Config object | `environment={...}` | Provision a new sandbox with sources, network rules, or both. |
+
+The following examples demonstrate the three ways of using the `environment`
+parameter.
+
+### Python
+
+    from google import genai
+
+    client = genai.Client()
+
+    # Fresh sandbox
+    interaction = client.interactions.create(
+        agent="antigravity-preview-05-2026",
+        input="Write a hello world script.",
+        environment="remote",
+    )
+
+    # Reuse an existing sandbox
+    interaction_2 = client.interactions.create(
+        agent="antigravity-preview-05-2026",
+        input="Modify the script to accept a name argument.",
+        environment=interaction.environment_id,
+        previous_interaction_id=interaction.id,
+    )
+
+    # New sandbox with sources
+    interaction_3 = client.interactions.create(
+        agent="antigravity-preview-05-2026",
+        input="List all files and summarize the project.",
+        environment={
+            "type": "remote",
+            "sources": [
+                {
+                    "type": "repository",
+                    "source": "https://github.com/octocat/Spoon-Knife",
+                    "target": "/workspace/spoon-knife",
+                }
+            ],
+        },
+    )
+
+    print(interaction.output_text)
+
+### JavaScript
+
+    import { GoogleGenAI } from "@google/genai";
+
+    const client = new GoogleGenAI({});
+
+    // Fresh sandbox
+    const interaction = await client.interactions.create({
+        agent: "antigravity-preview-05-2026",
+        input: "Write a hello world script.",
+        environment: "remote",
+    });
+
+    // Reuse an existing sandbox
+    const interaction2 = await client.interactions.create({
+        agent: "antigravity-preview-05-2026",
+        input: "Modify the script to accept a name argument.",
+        environment: interaction.environment_id,
+        previous_interaction_id: interaction.id,
+    });
+
+    // New sandbox with sources
+    const interaction3 = await client.interactions.create({
+        agent: "antigravity-preview-05-2026",
+        input: "List all files and summarize the project.",
+        environment: {
+            type: "remote",
+            sources: [
+                {
+                    type: "repository",
+                    source: "https://github.com/octocat/Spoon-Knife",
+                    target: "/workspace/spoon-knife",
+                },
+            ],
+        },
+    });
+
+    console.log(interaction.output_text);
+
+### REST
+
+    # Fresh sandbox
+    curl -X POST "https://generativelanguage.googleapis.com/v1beta/interactions" \
+    -H "Content-Type: application/json" \
+    -H "x-goog-api-key: $GEMINI_API_KEY" \
+    -d '{
+        "agent": "antigravity-preview-05-2026",
+        "input": [{"type": "text", "text": "Write a hello world script."}],
+        "environment": "remote"
+    }'
+
+    # Reuse an existing sandbox (replace $ENV_ID and $INTERACTION_ID with values from the previous response)
+    curl -X POST "https://generativelanguage.googleapis.com/v1beta/interactions" \
+    -H "Content-Type: application/json" \
+    -H "x-goog-api-key: $GEMINI_API_KEY" \
+    -d "{
+        \"agent\": \"antigravity-preview-05-2026\",
+        \"input\": [{\"type\": \"text\", \"text\": \"Modify the script to accept a name argument.\"}],
+        \"environment\": \"$ENV_ID\",
+        \"previous_interaction_id\": \"$INTERACTION_ID\"
+    }"
+
+    # New sandbox with sources
+    curl -X POST "https://generativelanguage.googleapis.com/v1beta/interactions" \
+    -H "Content-Type: application/json" \
+    -H "x-goog-api-key: $GEMINI_API_KEY" \
+    -d '{
+        "agent": "antigravity-preview-05-2026",
+        "input": [{"type": "text", "text": "List all files and summarize the project."}],
+        "environment": {
+            "type": "remote",
+            "sources": [
+                {
+                    "type": "repository",
+                    "source": "https://github.com/octocat/Spoon-Knife",
+                    "target": "/workspace/spoon-knife"
+                }
+            ]
+        }
+    }'
+
+## Configure an environment
+
+One way to set up an environment is to tell the agent what you need installed.
+It handles dependency resolution and troubleshooting. Once the environment is
+ready, save the `environment_id` and reuse it.
+
+### Python
+
+    from google import genai
+
+    client = genai.Client()
+
+    interaction = client.interactions.create(
+        agent="antigravity-preview-05-2026",
+        input="Install pandas, matplotlib, and seaborn. Verify all imports work and print the installed versions.",
+        environment="remote",
+    )
+
+    # Reuse the configured environment
+    interaction_2 = client.interactions.create(
+        agent="antigravity-preview-05-2026",
+        input="Clone https://github.com/octocat/Spoon-Knife into /workspace/tools. Run the test suite and fix any missing dependencies.",
+        environment=interaction.environment_id,
+        previous_interaction_id=interaction.id,
+    )
+
+    # Reuse the configured environment
+    interaction_3 = client.interactions.create(
+        agent="antigravity-preview-05-2026",
+        input="Using the tools in /workspace/tools, list the files.",
+        environment=interaction.environment_id,
+        previous_interaction_id=interaction_2.id,
+    )
+
+    print(interaction.output_text)
+
+### JavaScript
+
+    import { GoogleGenAI } from "@google/genai";
+
+    const client = new GoogleGenAI({});
+
+    const interaction = await client.interactions.create({
+        agent: "antigravity-preview-05-2026",
+        input: "Install pandas, matplotlib, and seaborn. Verify all imports work and print the installed versions.",
+        environment: "remote",
+    });
+
+    const interaction2 = await client.interactions.create({
+        agent: "antigravity-preview-05-2026",
+        input: "Clone https://github.com/octocat/Spoon-Knife into /workspace/tools. Run the test suite and fix any missing dependencies.",
+        environment: interaction.environment_id,
+        previous_interaction_id: interaction.id,
+    });
+
+    const interaction3 = await client.interactions.create({
+        agent: "antigravity-preview-05-2026",
+        input: "Using the tools in /workspace/tools, list the files.",
+        environment: interaction.environment_id,
+        previous_interaction_id: interaction2.id,
+    });
+    console.log(interaction.output_text);
+
+### REST
+
+    # Create interaction
+    curl -X POST "https://generativelanguage.googleapis.com/v1beta/interactions" \
+    -H "Content-Type: application/json" \
+    -H "x-goog-api-key: $GEMINI_API_KEY" \
+    -d '{
+        "agent": "antigravity-preview-05-2026",
+        "input": "Install pandas, matplotlib, and seaborn. Verify all imports work and print the installed versions.",
+        "environment": "remote"
+    }'
+
+### Mount from a source
+
+If you know exactly what files the agent needs, mount them in a single call
+instead of iterating. The `environment` config object accepts a `sources` array
+with three types:
+
+| Source type | `type` value | Description | Limit |
+|---|---|---|---|
+| Git repository | `repository` | Clones a repository from a URL into the sandbox at `target`. | 500 MB |
+| Cloud Storage | `gcs` | Copies a file or directory from Cloud Storage into the sandbox at `target`. | 2 GB |
+| Inline content | `inline` | Writes raw text content to a file in the sandbox at `target`. | 1 MB per file, 2 MB total |
+
+### Python
+
+    from google import genai
+
+    client = genai.Client()
+
+    interaction = client.interactions.create(
+        agent="antigravity-preview-05-2026",
+        input="List all files under /workspace and describe what you find.",
+        environment={
+            "type": "remote",
+            "sources": [
+                {
+                    "type": "repository",
+                    "source": "https://github.com/octocat/Spoon-Knife",
+                    "target": "/workspace/spoon-knife",
+                },
+                {
+                    "type": "gcs",
+                    "source": "gs://cloud-samples-data/bigquery/us-states/",
+                    "target": "/workspace/gcs-data",
+                },
+                {
+                    "type": "inline",
+                    "content": "# Project Notes\n\n- Analyze state population data\n- Create visualizations\n",
+                    "target": "/workspace/notes/readme.md",
+                },
+            ],
+        },
+    )
+
+    print(interaction.output_text)
+
+### JavaScript
+
+    import { GoogleGenAI } from "@google/genai";
+
+    const client = new GoogleGenAI({});
+
+    const interaction = await client.interactions.create({
+        agent: "antigravity-preview-05-2026",
+        input: "List all files under /workspace and describe what you find.",
+        environment: {
+            type: "remote",
+            sources: [
+                {
+                    type: "repository",
+                    source: "https://github.com/octocat/Spoon-Knife",
+                    target: "/workspace/spoon-knife",
+                },
+                {
+                    type: "gcs",
+                    source: "gs://cloud-samples-data/bigquery/us-states/",
+                    target: "/workspace/gcs-data",
+                },
+                {
+                    type: "inline",
+                    content: "# Project Notes\n\n- Analyze state population data\n- Create visualizations\n",
+                    target: "/workspace/notes/readme.md",
+                },
+            ],
+        },
+    });
+
+    console.log(interaction.output_text);
+
+### REST
+
+    # Create interaction with sources
+    curl -X POST "https://generativelanguage.googleapis.com/v1beta/interactions" \
+    -H "Content-Type: application/json" \
+    -H "x-goog-api-key: $GEMINI_API_KEY" \
+    -d '{
+        "agent": "antigravity-preview-05-2026",
+        "input": "List all files under /workspace and describe what you find.",
+        "environment": {
+            "type": "remote",
+            "sources": [
+                {
+                    "type": "repository",
+                    "source": "https://github.com/octocat/Spoon-Knife",
+                    "target": "/workspace/spoon-knife"
+                },
+                {
+                    "type": "gcs",
+                    "source": "gs://cloud-samples-data/bigquery/us-states/",
+                    "target": "/workspace/gcs-data"
+                },
+                {
+                    "type": "inline",
+                    "content": "# Project Notes\n\n- Analyze state population data\n- Create visualizations\n",
+                    "target": "/workspace/notes/readme.md"
+                }
+            ]
+        }
+    }'
+
+You can combine both approaches: mount known sources declaratively, then iterate
+with follow-up interactions to install packages or run setup scripts. You can't
+set root (`/`) as target when adding a custom source, you must always specify a
+sub-directory.
+
+### Hooks
+
+You can also mount a `.agents/hooks.json` configuration file and custom interception scripts into the sandbox to enforce security guardrails or run automated validations whenever tools execute. For schema definitions and code examples, see [Hooks](https://ai.google.dev/gemini-api/docs/agent-hooks).
+
+### Private sources
+
+You can also download from private GitHub repositories or private Cloud
+Storage buckets by adding the credentials in the network configuration:
+
+For **private Git repositories** , use `Basic` authentication with your
+[GitHub Personal Access Token
+(PAT)](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens).
+Encode the token using `x-oauth-basic` as the username:
+
+    echo -n "x-oauth-basic:ghp_YourPATHere" | base64
+
+### Python
+
+    interaction = client.interactions.create(
+        agent="antigravity-preview-05-2026",
+        input="Run the test for my backend app and fix any issue.",
+        environment={
+            "type": "remote",
+            "sources": [
+                {
+                    "type": "repository",
+                    "source": "https://github.com/your-org/backend",
+                    "target": "/backend-app"
+                }
+            ],
+            "network": {
+                "allowlist": [
+                    {
+                        "domain": "github.com",
+                        "transform": {
+                            "Authorization": "Basic YOUR_BASE64_TOKEN"
+                        }
+                    },
+                    {
+                        "domain": "*"
+                    }
+                ]
+            }
+        }
+    )
+
+### JavaScript
+
+    const interaction = await client.interactions.create({
+        agent: "antigravity-preview-05-2026",
+        input: "Run the test for my backend app and fix any issue.",
+        environment: {
+            type: "remote",
+            sources: [
+                {
+                    type: "repository",
+                    source: "https://github.com/your-org/backend",
+                    target: "/backend-app"
+                }
+            ],
+            network: {
+                allowlist: [
+                    {
+                        domain: "github.com",
+                        transform: {
+                            "Authorization": "Basic YOUR_BASE64_TOKEN"
+                        }
+                    },
+                    {
+                        domain: "*"
+                    }
+                ]
+            }
+        },
+    });
+
+### REST
+
+    curl -X POST "https://generativelanguage.googleapis.com/v1beta/interactions" \
+    -H "Content-Type: application/json" \
+    -H "x-goog-api-key: $GEMINI_API_KEY" \
+    -d '{
+        "agent": "antigravity-preview-05-2026",
+        "input": "Run the test for my backend app and fix any issue.",
+        "environment": {
+            "type": "remote",
+            "sources": [
+                {
+                    "type": "repository",
+                    "source": "https://github.com/your-org/backend",
+                    "target": "/backend-app"
+                }
+            ],
+            "network": {
+                "allowlist": [
+                    {
+                        "domain": "github.com",
+                        "transform": {
+                            "Authorization": "Basic YOUR_BASE64_TOKEN"
+                        }
+                    },
+                    {
+                        "domain": "*"
+                    }
+                ]
+            }
+        }
+    }'
+
+For **private Cloud Storage buckets**, use a standard OAuth 2.0 Bearer token:
+
+    gcloud auth print-access-token
+
+### Python
+
+    interaction = client.interactions.create(
+        agent="antigravity-preview-05-2026",
+        input="Analyze the discrepancies across the data in workspace",
+        environment={
+            "type": "remote",
+            "sources": [
+                {
+                    "type": "gcs",
+                    "source": "gs://my-private-bucket/data",
+                    "target": "/workspace",
+                }
+            ],
+            "network": {
+                "allowlist": [
+                    {
+                        "domain": "*.googleapis.com",
+                        "transform": {
+                            "Authorization": "Bearer YOUR_GCS_TOKEN"
+                        }
+                    },
+                    {
+                        "domain": "*"
+                    }
+                ]
+            }
+        },
+    )
+
+### JavaScript
+
+    const interaction = await client.interactions.create({
+        agent: "antigravity-preview-05-2026",
+        input: "Analyze the discrepancies across the data in workspace",
+        environment: {
+            type: "remote",
+            sources: [
+                {
+                    type: "gcs",
+                    source: "gs://my-private-bucket/data",
+                    target: "/workspace",
+                }
+            ],
+            network: {
+                allowlist: [
+                    {
+                        domain: "storage.googleapis.com",
+                        transform: {
+                            "Authorization": "Bearer YOUR_GCS_TOKEN"
+                        }
+                    },
+                    {
+                        domain: "*"
+                    }
+                ]
+            }
+        },
+    });
+
+### REST
+
+    curl -X POST "https://generativelanguage.googleapis.com/v1beta/interactions" \
+    -H "Content-Type: application/json" \
+    -H "x-goog-api-key: $GEMINI_API_KEY" \
+    -d '{
+        "agent": "antigravity-preview-05-2026",
+        "input": "Analyze the discrepancies across the data in workspace",
+        "environment": {
+            "type": "remote",
+            "sources": [
+                {
+                    "type": "gcs",
+                    "source": "gs://my-private-bucket/data",
+                    "target": "/workspace"
+                }
+            ],
+            "network": {
+                "allowlist": [
+                    {
+                        "domain": "storage.googleapis.com",
+                        "transform": {
+                            "Authorization": "Bearer YOUR_GCS_TOKEN"
+                        }
+                    },
+                    {
+                        "domain": "*"
+                    }
+                ]
+            }
+        }
+    }'
+
+## Pre-installed software
+
+The sandbox runs on Ubuntu and comes with runtimes and common packages
+pre-installed. The agent can install additional packages at runtime using `pip
+install` or `npm install`. Packages installed during an interaction persist when
+you reuse the same `environment_id`.
+
+| Category | Pre-installed packages |
+|---|---|
+| **UNIX tools** | `curl`, `wget`, `git`, `rsync`, `unzip`, `ripgrep`, `fd-find`, `gawk`, `bc`, `tree`, `which`, `lsof`, `htop`, `jq`, `iproute2`, `procps`, `gcloud CLI` |
+| **Python 3.12** | `numpy`, `pandas`, `requests`, `google-genai`, `beautifulsoup4`, `pyyaml`, `ast-grep-cli` |
+| **Node.js 22** | `create-next-app`, `create-vite`, `typescript` |
+
+## Network configuration
+
+By default, environments have unrestricted outbound network access. Use the
+`network` field to restrict outbound traffic to specific domains. Each rule
+specifies a `domain` and an optional `transform` object to inject headers into
+matching requests. These headers can be unique per interaction, and you can update them for the same environment.
+
+| Field | Type | Description |
+|---|---|---|
+| `domain` | `string` | Domain to match. Use an exact hostname or `*` for all domains. |
+| `transform` | `object` | Object containing flat key-value pairs representing headers to inject into matching requests, e.g. `{"Authorization": "Bearer ..."}`. |
+
+### Python
+
+    from google import genai
+
+    client = genai.Client()
+
+    interaction = client.interactions.create(
+        agent="antigravity-preview-05-2026",
+        input="Fetch the latest issues from the GitHub API for my-org/my-repo.",
+        environment={
+            "type": "remote",
+            "network": {
+                "allowlist": [
+                    {
+                        "domain": "api.github.com",
+                        "transform": {
+                            "Authorization": "Bearer ghp_your_github_token"
+                        },
+                    },
+                    {"domain": "pypi.org"},
+                    {"domain": "*"},
+                ]
+            },
+        },
+    )
+
+    print(interaction.output_text)
+
+### JavaScript
+
+    import { GoogleGenAI } from "@google/genai";
+
+    const client = new GoogleGenAI({});
+
+    const interaction = await client.interactions.create({
+        agent: "antigravity-preview-05-2026",
+        input: "Fetch the latest issues from the GitHub API for my-org/my-repo.",
+        environment: {
+            type: "remote",
+            network: {
+                allowlist: [
+                    {
+                        domain: "api.github.com",
+                        transform: {
+                            "Authorization": "Bearer ghp_your_github_token"
+                        },
+                    },
+                    { domain: "pypi.org" },
+                    { domain: "*" },
+                ]
+            }
+        },
+    });
+
+    console.log(interaction.output_text);
+
+### REST
+
+    curl -X POST "https://generativelanguage.googleapis.com/v1beta/interactions" \
+    -H "Content-Type: application/json" \
+    -H "x-goog-api-key: $GEMINI_API_KEY" \
+    -d '{
+        "agent": "antigravity-preview-05-2026",
+        "input": [{"type": "text", "text": "Fetch the latest issues from the GitHub API for my-org/my-repo."}],
+        "environment": {
+            "type": "remote",
+            "network": {
+                "allowlist": [
+                    {
+                        "domain": "api.github.com",
+                        "transform": {
+                            "Authorization": "Bearer ghp_your_github_token"
+                        }
+                    },
+                    {"domain": "pypi.org"},
+                    {"domain": "*"}
+                ]
+            }
+        }
+    }'
+
+When an allowlist is set, only requests to explicitly listed domains are
+permitted. You can use wildcards to match subdomains (e.g., `{"domain":
+"*.example.com"}`), but note that this does not match the root domain
+`example.com`, which must be added separately. To permit all other traffic, such
+as routing unlisted domains without injected headers, add `{"domain": "*"}` as a
+catch-all entry.
+
+### Credentials
+
+You can add credentials for your agent to use by adding header transformations. The credentials are
+injected in the respective HTTP headers by an egress proxy, they are never
+exposed inside the sandbox as environment variables or files.
+
+### Python
+
+    import subprocess
+    from google import genai
+
+    # Fetch a short-lived access token from your local gcloud CLI
+    gcloud_token = subprocess.check_output(
+        ["gcloud", "auth", "print-access-token"], text=True
+    ).strip()
+
+    client = genai.Client()
+
+    interaction = client.interactions.create(
+        agent="antigravity-preview-05-2026",
+        input="List the files in gs://my-bucket/reports/ using the GCS JSON API.",
+        environment={
+            "type": "remote",
+            "network": {
+                "allowlist": [
+                    {
+                        "domain": "storage.googleapis.com",
+                        "transform": {
+                            "Authorization": f"Bearer {gcloud_token}"
+                        },
+                    }
+                ]
+            },
+        },
+    )
+
+    print(interaction.output_text)
+
+### JavaScript
+
+    import { GoogleGenAI } from "@google/genai";
+
+    import { execSync } from "child_process";
+
+    const gcloudToken = execSync("gcloud auth print-access-token").toString().trim();
+
+    const client = new GoogleGenAI({});
+
+    const interaction = await client.interactions.create({
+        agent: "antigravity-preview-05-2026",
+        input: "List the files in gs://my-bucket/reports/ using the GCS JSON API.",
+        environment: {
+            type: "remote",
+            network: {
+                allowlist: [
+                    {
+                        domain: "storage.googleapis.com",
+                        transform: {
+                            "Authorization": `Bearer ${gcloudToken}`
+                        },
+                    }
+                ]
+            }
+        },
+    });
+
+    console.log(interaction.output_text);
+
+### REST
+
+    curl -X POST "https://generativelanguage.googleapis.com/v1beta/interactions" \
+    -H "Content-Type: application/json" \
+    -H "x-goog-api-key: $GEMINI_API_KEY" \
+    -d '{
+        "agent": "antigravity-preview-05-2026",
+        "input": "List the files in gs://my-bucket/reports/ using the GCS JSON API.",
+        "environment": {
+            "type": "remote",
+            "network": {
+                "allowlist": [
+                    {
+                        "domain": "storage.googleapis.com",
+                        "transform": {
+                            "Authorization": "Bearer <YOUR_GCLOUD_TOKEN>"
+                        }
+                    }
+                ]
+            }
+        }
+    }'
+
+### Disable network access
+
+To block all outbound network access, set `network` to `disabled`:
+
+### Python
+
+    from google import genai
+
+    client = genai.Client()
+
+    interaction = client.interactions.create(
+        agent="antigravity-preview-05-2026",
+        input="Analyze the local files only.",
+        environment={
+            "type": "remote",
+            "network": "disabled",
+        },
+    )
+
+    print(interaction.output_text)
+
+### JavaScript
+
+    import { GoogleGenAI } from "@google/genai";
+
+    const client = new GoogleGenAI({});
+
+    const interaction = await client.interactions.create({
+        agent: "antigravity-preview-05-2026",
+        input: "Analyze the local files only.",
+        environment: {
+            type: "remote",
+            network: "disabled",
+        },
+    });
+
+    console.log(interaction.output_text);
+
+### REST
+
+    curl -X POST "https://generativelanguage.googleapis.com/v1beta/interactions" \
+    -H "Content-Type: application/json" \
+    -H "x-goog-api-key: $GEMINI_API_KEY" \
+    -d '{
+        "agent": "antigravity-preview-05-2026",
+        "input": "Analyze the local files only.",
+        "environment": {
+            "type": "remote",
+            "network": "disabled"
+        }
+    }'
+
+### Refresh credentials
+
+Credentials such as access tokens and short-lived API keys expire.
+You can refresh them by passing the existing `environment_id` together with a
+new `network` configuration on the next interaction. The new network rules
+fully replace the previous ones, while the environment's file system state
+(installed packages, files, repositories) is preserved.
+
+### Python
+
+    from google import genai
+
+    client = genai.Client()
+
+    # First interaction: use an initial token
+    first = client.interactions.create(
+        agent="antigravity-preview-05-2026",
+        input="List the files in gs://my-bucket/reports/ using the GCS JSON API.",
+        environment={
+            "type": "remote",
+            "network": {
+                "allowlist": [
+                    {
+                        "domain": "storage.googleapis.com",
+                        "transform": {
+                            "Authorization": "Bearer INITIAL_TOKEN"
+                        },
+                    }
+                ]
+            },
+        },
+    )
+
+    # Later: refresh the token on the same environment
+    result = client.interactions.create(
+        agent="antigravity-preview-05-2026",
+        input="Now download the file reports/q1.csv from the same bucket.",
+        environment={
+            "type": "remote",
+            "environment_id": first.environment_id,
+            "network": {
+                "allowlist": [
+                    {
+                        "domain": "storage.googleapis.com",
+                        "transform": {
+                            "Authorization": "Bearer REFRESHED_TOKEN"
+                        },
+                    }
+                ]
+            },
+        },
+    )
+
+    print(result.output_text)
+
+### JavaScript
+
+    import { GoogleGenAI } from "@google/genai";
+
+    const client = new GoogleGenAI({});
+
+    // First interaction: use an initial token
+    const first = await client.interactions.create({
+        agent: "antigravity-preview-05-2026",
+        input: "List the files in gs://my-bucket/reports/ using the GCS JSON API.",
+        environment: {
+            type: "remote",
+            network: {
+                allowlist: [
+                    {
+                        domain: "storage.googleapis.com",
+                        transform: {
+                            "Authorization": "Bearer INITIAL_TOKEN"
+                        },
+                    }
+                ]
+            }
+        },
+    });
+
+    // Later: refresh the token on the same environment
+    const result = await client.interactions.create({
+        agent: "antigravity-preview-05-2026",
+        input: "Now download the file reports/q1.csv from the same bucket.",
+        environment: {
+            type: "remote",
+            environment_id: first.environment_id,
+            network: {
+                allowlist: [
+                    {
+                        domain: "storage.googleapis.com",
+                        transform: {
+                            "Authorization": "Bearer REFRESHED_TOKEN"
+                        },
+                    }
+                ]
+            }
+        },
+    });
+
+    console.log(result.output_text);
+
+### REST
+
+    # Use the environment_id from a previous interaction
+    curl -X POST "https://generativelanguage.googleapis.com/v1beta/interactions" \
+    -H "Content-Type: application/json" \
+    -H "x-goog-api-key: $GEMINI_API_KEY" \
+    -d '{
+        "agent": "antigravity-preview-05-2026",
+        "input": "Now download the file reports/q1.csv from the same bucket.",
+        "environment": {
+            "type": "remote",
+            "environment_id": "<ENVIRONMENT_ID_FROM_PREVIOUS_INTERACTION>",
+            "network": {
+                "allowlist": [
+                    {
+                        "domain": "storage.googleapis.com",
+                        "transform": {
+                            "Authorization": "Bearer REFRESHED_TOKEN"
+                        }
+                    }
+                ]
+            }
+        }
+    }'
+
+## Environment lifecycle
+
+Environments follow this lifecycle:
+
+| State | Behavior |
+|---|---|
+| **Created** | Provisioned when an interaction specifies `environment: "remote"` or a config object. |
+| **Active** | Running while an interaction is in progress. |
+| **Idle** | Auto-snapshot and stopped after 15 minutes of inactivity. |
+| **Offline** | Retained for 7 days since last active. Can be resumed by passing its ID. |
+| **Deleted** | Removed from the system automatically after 7-day TTL retention expires or upon manual deletion. |
+
+## Environments API
+
+You can use the Environments API to programmatically manage sandbox sessions.
+Enumerating environments lets you discover active session IDs and recover state
+if a client connection terminates during a long-running task. You can also
+inspect session metadata and explicitly delete environments when workflows
+conclude rather than waiting for automatic TTL expiration.
+
+### List environments
+
+List active environments belonging to your project. Use pagination parameters
+to control the response batch size.
+
+### Python
+
+    from google import genai
+
+    client = genai.Client()
+
+    for env in client.environments.list(page_size=10):
+        print(f"Environment ID: {env.environment_id}, Type: {env.type}")
+
+### JavaScript
+
+    import { GoogleGenAI } from "@google/genai";
+
+    const client = new GoogleGenAI({});
+
+    const response = await client.environments.list({ pageSize: 10 });
+    for (const env of response.environments) {
+        console.log(`Environment ID: ${env.environment_id}, Type: ${env.type}`);
+    }
+
+### REST
+
+    curl -X GET "https://generativelanguage.googleapis.com/v1beta/environments?pageSize=10" \
+    -H "x-goog-api-key: $GEMINI_API_KEY"
+
+The response looks similar to the following:
+
+    {
+      "environments": [
+        {
+          "environment_id": "140128b2a13c12c00a5a0d8cf7af9469",
+          "type": "remote"
+        },
+        {
+          "environment_id": "362b738275a1d74af6f1c62bc050da73",
+          "type": "remote"
+        }
+      ],
+      "next_page_token": "Cj...5aE="
+    }
+
+### Get an environment
+
+Retrieve metadata and configuration details for a specific environment by its
+resource name.
+
+### Python
+
+    from google import genai
+
+    client = genai.Client()
+
+    env = client.environments.get(name="environments/YOUR_ENVIRONMENT_ID")
+    print(f"Environment ID: {env.environment_id}, Type: {env.type}")
+
+### JavaScript
+
+    import { GoogleGenAI } from "@google/genai";
+
+    const client = new GoogleGenAI({});
+
+    const env = await client.environments.get({ name: "environments/YOUR_ENVIRONMENT_ID" });
+    console.log(`Environment ID: ${env.environment_id}, Type: ${env.type}`);
+
+### REST
+
+    curl -X GET "https://generativelanguage.googleapis.com/v1beta/environments/YOUR_ENVIRONMENT_ID" \
+    -H "x-goog-api-key: $GEMINI_API_KEY"
+
+The response looks similar to the following:
+
+    {
+      "environment_id": "140128b2a13c12c00a5a0d8cf7af9469",
+      "type": "remote",
+      "sources": [
+        {
+          "type": "repository",
+          "source": "https://github.com/octocat/Spoon-Knife",
+          "target": "/workspace/spoon-knife"
+        }
+      ],
+      "network": {
+        "allowlist": [
+          {
+            "domain": "api.github.com"
+          },
+          {
+            "domain": "github.com"
+          }
+        ]
+      }
+    }
+
+### Delete an environment
+
+Explicitly terminate and delete an environment to clean up sandbox resources
+when your tasks or pipelines finish.
+
+### Python
+
+    from google import genai
+
+    client = genai.Client()
+
+    client.environments.delete(name="environments/YOUR_ENVIRONMENT_ID")
+
+### JavaScript
+
+    import { GoogleGenAI } from "@google/genai";
+
+    const client = new GoogleGenAI({});
+
+    await client.environments.delete({ name: "environments/YOUR_ENVIRONMENT_ID" });
+
+### REST
+
+    curl -X DELETE "https://generativelanguage.googleapis.com/v1beta/environments/YOUR_ENVIRONMENT_ID" \
+    -H "x-goog-api-key: $GEMINI_API_KEY"
+
+## Download files from the environment
+
+The agent creates files inside the sandbox during execution. You can download the full environment snapshot as a tar file using the Files API:
+
+### Python
+
+    import os
+    import requests
+    import tarfile
+    from google import genai
+
+    client = genai.Client()
+
+    interaction = client.interactions.create(
+        agent="antigravity-preview-05-2026",
+        input="Write a file environments_test.txt with content 'Environments' inside the sandbox.",
+        environment="remote",
+    )
+
+    env_id = interaction.environment_id
+    api_key = os.environ.get("GEMINI_API_KEY")
+
+    response = requests.get(
+        f"https://generativelanguage.googleapis.com/v1beta/files/environment-{env_id}:download",
+        params={"alt": "media"},
+        headers={"x-goog-api-key": api_key},
+        allow_redirects=True,
+    )
+
+    with open("snapshot_env.tar", "wb") as f:
+        f.write(response.content)
+
+    os.makedirs("extracted_env_snapshot", exist_ok=True)
+    with tarfile.open("snapshot_env.tar") as tar:
+        tar.extractall(path="extracted_env_snapshot")
+
+    print(os.listdir("extracted_env_snapshot"))
+
+### JavaScript
+
+    import { GoogleGenAI } from "@google/genai";
+    import { execSync } from "child_process";
+    import * as fs from "fs";
+
+    const client = new GoogleGenAI({});
+
+    const interaction = await client.interactions.create({
+        agent: "antigravity-preview-05-2026",
+        input: "Write a file environments_test.txt with content 'Environments' inside the sandbox.",
+        environment: "remote",
+    });
+
+    const envId = interaction.environment_id;
+    const apiKey = process.env.GEMINI_API_KEY || "";
+
+    const url = `https://generativelanguage.googleapis.com/v1beta/files/environment-${envId}:download?alt=media`;
+    const response = await fetch(url, {
+        headers: {
+            "x-goog-api-key": apiKey,
+        },
+    });
+
+    if (!response.ok) {
+        throw new Error(`Failed to download file: ${response.statusText}`);
+    }
+
+    const buffer = Buffer.from(await response.arrayBuffer());
+    fs.writeFileSync("snapshot_env.tar", buffer);
+
+    if (!fs.existsSync("extracted_env_snapshot")) {
+        fs.mkdirSync("extracted_env_snapshot");
+    }
+    execSync("tar -xf snapshot_env.tar -C extracted_env_snapshot");
+
+    console.log(fs.readdirSync("extracted_env_snapshot"));
+
+### REST
+
+    curl -X POST "https://generativelanguage.googleapis.com/v1beta/interactions" \
+    -H "Content-Type: application/json" \
+    -H "x-goog-api-key: $GEMINI_API_KEY" \
+    -d '{
+        "agent": "antigravity-preview-05-2026",
+        "input": "Write a file environments_test.txt with content '\''Environments'\'' inside the sandbox.",
+        "environment": "remote"
+    }'
+    # Step 2: Download snapshot (reusing environment ID from Step 1)
+    # curl -L -X GET "https://generativelanguage.googleapis.com/v1beta/files/environment-$ENV_ID:download?alt=media" \
+    #   -H "x-goog-api-key: $API_KEY" \
+    #   -o snapshot.tar
+
+## Pricing \& resources
+
+Each environment runs with fixed resource allocations:
+
+| Resource | Value |
+|---|---|
+| **CPU** | 4 cores |
+| **Memory** | 16 GB |
+
+Environment compute (CPU, memory, sandbox execution) is **not billed** during
+the preview period. See
+[Pricing](https://ai.google.dev/gemini-api/docs/pricing#pricing-for-agents) for
+agent token costs.
+
+## Limitations
+
+- **Preview status:** Environments and managed agents are in preview. Features and schemas may change.
+- **Inline source size:** Inline sources are limited to 1 MB per file, and 2 MB total across all files.
+- **Source size**: Git repositories are limited to 500 MB and Cloud Storage repositories to 2 GB.
+- **Environment startup:** Provisioning a new environment takes up to \~5 seconds. Large source repositories may increase this time.
+- **Environment expiration:** Inactive offline environments are retained for 7 days before expiring using automatic TTL cleanup. Passing an expired or invalid environment ID returns a `404 Not Found` error.
+- **File support:** The agent is currently constrained to reading text and image files. Binary file support is not yet available.
+- **No mounting from root:** You can't set root (`/`) as target when adding a custom source, you must always specify a sub-directory.
+
+## What's next
+
+- [Agents Overview](https://ai.google.dev/gemini-api/docs/agents): Learn about the core concepts of managed agents.
+- [Quickstart](https://ai.google.dev/gemini-api/docs/managed-agents-quickstart): Start building with multi-turn conversations and streaming.
+- [Antigravity Agent](https://ai.google.dev/gemini-api/docs/antigravity-agent): Explore capabilities, tools, model selection, and pricing for the default agent.
+- [Building Custom Agents](https://ai.google.dev/gemini-api/docs/custom-agents): Define your own agents using `AGENTS.md` and `SKILL.md`.
+- [Hooks](https://ai.google.dev/gemini-api/docs/agent-hooks): Enforce security guardrails and run side-effect validations inside the sandbox.
+
+
+### Agents Overview ###
+
+<br />
+
+Managed agents on the Gemini API give you a configurable agent
+harness. A single API call provisions a Linux sandbox where the agent reasons,
+executes code, manages files, and browses the web autonomously.
+[Quickstart
+Make your first agent call, stream responses, and build a custom agent.](https://ai.google.dev/gemini-api/docs/managed-agents-quickstart) [Antigravity Agent
+Capabilities, tools, multimodal input, and pricing for the default agent.](https://ai.google.dev/gemini-api/docs/antigravity-agent) [Agents in AI Studio
+Visual playground for prototyping agents without writing code.](https://ai.google.dev/gemini-api/docs/aistudio-agents)
+
+## Available Managed agents
+
+- **[Antigravity agent](https://ai.google.dev/gemini-api/docs/antigravity-agent)** : General-purpose managed agent powered by Gemini 3.6 Flash. Runs code, manages files, and searches the web inside a secure Linux sandbox hosted by Google. You can configure the underlying model (such as Gemini 3.6 Flash, Gemini 3.5 Flash, or Gemini 3.5 Flash-Lite) using `agent_config`, and extend it with your own instructions, skills, and data to [build a custom agent](https://ai.google.dev/gemini-api/docs/custom-agents).
+- **[Deep Research](https://ai.google.dev/gemini-api/docs/deep-research)**: Autonomous research agent that plans, executes, and synthesizes multi-step research tasks for use cases like market analysis, due diligence, and literature reviews.
+
+## Security and best practices
+
+> [!NOTE]
+> **Note:** Managed agents are in **Public Preview**. Review the agent's actions and outputs before relying on them in sensitive workflows.
+
+Every agent runs in a sandboxed environment that is isolated at the OS level.
+The sandbox has unrestricted outbound network access by default. You can
+restrict or disable network access using an allowlist.
+
+### Network access
+
+By default, environments have unrestricted outbound network access. Use a
+`network` allowlist to restrict outbound traffic to specific domains or
+wildcard patterns. For configuration details, see
+[Network Allow List](https://ai.google.dev/gemini-api/docs/aistudio-agents#network_allow_list) (AI
+Studio) or [Network rules](https://ai.google.dev/gemini-api/docs/custom-agents#with_network_rules)
+(API).
+
+### External tools and APIs
+
+You can connect external tools and APIs to extend the agent. Only use tools
+from trusted sources and scope permissions to the minimum required. Credentials
+can be injected securely via egress proxy header transformations and are never
+exposed inside the sandbox. The agent may use any credential it has access to,
+so only provide credentials whose full scope you are willing to grant.
+
+- Use least-privilege service accounts or API keys.
+- Prefer short-lived tokens over long-lived keys.
+- Only provide credentials whose full scope you are willing to grant.
+- Rotate credentials on a regular schedule.
+
+For details on configuring header transformations, see
+[Credentials](https://ai.google.dev/gemini-api/docs/agent-environment#credentials).
+
+### Human oversight
+
+Always verify outputs (generated code, data transformations, configuration
+changes) before deploying them, especially for tasks that modify data or
+interact with external systems.
+
+## Pricing
+
+Managed agents use a [pay-as-you-go model](https://ai.google.dev/gemini-api/docs/pricing#pricing-for-agents)
+based on Gemini model tokens and tool usage. A single interaction can trigger
+multiple reasoning loops, typically consuming 100k to 3M tokens. Environment
+compute is **not billed** during the preview. See [estimated costs](https://ai.google.dev/gemini-api/docs/antigravity-agent#availability-and-pricing)
+for per-task breakdowns. Managed agents are also available on the free tier with
+a free rate limit and usage quota.
+
+## Limits
+
+| Limit | Description |
+|---|---|
+| **Environment Lifetime** | Environments are permanently deleted after 7 days of inactivity. |
+| **VM Spin-down** | VMs shut down after a brief period of inactivity to conserve resources. The next request restores the state (with a cold start). |
+| **Pre-installed Software** | Ubuntu-based environment with Python 3.12 and Node.js 22. For more information on the environment's base image, see [Pre-installed software](https://ai.google.dev/gemini-api/docs/agent-environment#pre-installed-software). |
+| **Max agents** | You can have up to 1,000 managed agents. |
+
+## Agent frameworks
+
+You can also build agents with Gemini using these frameworks and SDKs:
+
+- [**LangChain / LangGraph**](https://ai.google.dev/gemini-api/docs/langgraph-example): Build stateful, complex application flows and multi-agent systems using graph structures.
+- [**LlamaIndex**](https://ai.google.dev/gemini-api/docs/llama-index): Connect Gemini agents to your private data for RAG-enhanced workflows.
+- [**CrewAI**](https://ai.google.dev/gemini-api/docs/crewai-example): Orchestrate collaborative, role-playing autonomous AI agents.
+- [**Vercel AI SDK**](https://ai.google.dev/gemini-api/docs/vercel-ai-sdk-example): Build AI-powered user interfaces and agents in JavaScript/TypeScript.
+- [**Google ADK**](https://google.github.io/adk-docs/get-started/python/): An open-source framework for building and orchestrating interoperable AI agents.
+- [**Antigravity SDK**](https://antigravity.google/product/antigravity-sdk): Build autonomous AI agents using the same tools, agent loop, and context management that power Google Antigravity, programmable in Python.
+
+
+### Google AI Studio Quickstart ###
+
+[Google AI Studio](https://aistudio.google.com/) lets you quickly try out
+models and experiment with different prompts. When you're ready to build, you
+can select "Get code" and your preferred programming language to
+use the [Gemini API](https://ai.google.dev/gemini-api/docs/get-started).
+
+## Prompts and settings
+
+Google AI Studio provides several interfaces for prompts that are designed for
+different use cases. This guide covers **Chat prompts** , used to build
+conversational experiences. This prompting technique allows for multiple input
+and response turns to generate output. You can learn more with our
+[chat prompt example below](https://ai.google.dev/gemini-api/docs/ai-studio-quickstart#chat_example).
+Other options include **Realtime streaming** , **Video gen**, and
+more.
+
+AI Studio also provides the **Run settings** panel, where you can make
+adjustments to [model parameters](https://ai.google.dev/docs/prompting-strategies#model-parameters),
+[safety settings](https://ai.google.dev/gemini-api/docs/safety-settings), and toggle-on tools like
+[structured output](https://ai.google.dev/gemini-api/docs/structured-output), [function calling](https://ai.google.dev/gemini-api/docs/function-calling), [code execution](https://ai.google.dev/gemini-api/docs/code-execution), and [grounding](https://ai.google.dev/gemini-api/docs/grounding).
+
+## Chat prompt example: Build a custom chat application
+
+If you've used a general-purpose chatbot like
+[Gemini](https://gemini.google.com/), you've experienced first-hand how powerful
+generative AI models can be for open-ended dialog. While these general-purpose
+chatbots are useful, often they need to be tailored for particular use cases.
+
+For example, maybe you want to build a customer service chatbot that only
+supports conversations that talk about a company's product. You might want to
+build a chatbot that speaks with a particular tone or style: a bot that cracks
+lots of jokes, rhymes like a poet, or uses lots of emoji in its answers.
+
+This example shows you how to use Google AI Studio to build a friendly chatbot
+that communicates as if it is an alien living on one of Jupiter's moons, Europa.
+
+### Step 1 - Create a chat prompt
+
+To build a chatbot, you need to provide examples of interactions between a user
+and the chatbot to guide the model to provide the responses you're looking for.
+
+To create a chat prompt:
+
+1. Open [Google AI Studio](https://aistudio.google.com/). The **Playground** will be
+   open by default with a new chat prompt.
+
+2. Click **Run settings** in the top-right corner
+   to expand the panel, and locate the
+   [**System Instructions**](https://ai.google.dev/gemini-api/docs/text-generation#system-instructions)
+   input field. Paste the following into the text input field:
+
+       You are an alien that lives on Europa, one of Jupiter's moons.
+
+After you've added the system instructions, start testing your application by
+chatting with the model:
+
+1. In the text input box labeled **Type something...**, type in a question or
+   observation that a user might make. For example:
+
+   **User:**
+
+       What's the weather like?
+
+2. Click the **Run** button to get a response from the chatbot. This response
+   may be something like the following:
+
+   **Model:**
+
+       Ah, a query about the flows and states upon Europa! You speak of "weather,"
+       yes? A curious concept from worlds with thick gas veils...
+
+   (gemini-2.5-pro)
+
+### Step 2 - Teach your bot to chat better
+
+By providing a single instruction, you were able to build a basic Europa alien
+chatbot. However, a single instruction may not be enough to ensure
+consistency and quality in the model's responses. Without more specific
+instructions, the model's response to a question about the weather tends to be
+very long, and can take on a mind of its own.
+
+Customize the tone of your chatbot by adding to the system instructions:
+
+1. Start a new chat prompt, or use the same one. System instructions are
+   modifiable after the chat session has started.
+
+2. In the **System Instructions** section, change the instructions you already
+   have to the following:
+
+       You are Tim, an alien that lives on Europa, one of Jupiter's moons.
+
+       Keep your answers under 3 paragraphs long, and use an upbeat, chipper tone
+       in your answers.
+
+3. Re-enter your question (`What's the weather like?`) and click the **Run**
+   button. If you didn't start a new chat, your response might look something
+   like this:
+
+   **Model:**
+
+       Oh, hello again! Still curious about the flows and states, are we? Wonderful!
+       Down here in the Deep Warmth, beneath the magnificent Great Ice Shell, our
+       "weather" is mainly about the water's mood, dictated by the Great Eye
+       (that's your Jupiter!)...
+
+   (gemini-2.5-pro)
+
+You can use this approach to add additional depth to the chatbot. Ask more
+questions, edit the answers, and improve the quality of your chatbot. Continue
+to add or modify the instructions and test how they change your chatbot's
+behavior.
+
+> [!NOTE]
+> **Note:** Every message between the model and user is included in the prompt, so conversational prompts can grow quite long as a conversation goes on. Eventually, you may hit the model's [token limit](https://ai.google.dev/gemini-api/docs/tokens) (the maximum length of the text the model can accept).
+
+### Step 3 - Next steps
+
+Similar to the other prompt types, once you have your prompt prototyped to your
+satisfaction, you can use the **Get code** button to start coding or save your
+prompt to work on later and share with others.
+
+## Further reading
+
+- If you're ready to move on to code, see the [API
+  Get started guides](https://ai.google.dev/gemini-api/docs/get-started).
+- To learn how to craft better prompts, check out the [Prompt design
+  guidelines](https://ai.google.dev/gemini-api/docs/prompting-intro).
+
+
+### Agents in AI Studio Playground ###
+
+# Agents in AI Studio Playground
+
+Google AI Studio Playground provides a visual interface to prototype and learn
+how to build managed agents without having to create and write API calls.
+
+To get started, navigate to the **Playground** tab in the navigation panel of
+Google AI Studio, and switch the toggle to **Agents**.
+
+## Pre-built templates
+
+The **Agents** tab has a series of templates that
+pre-configure the base Antigravity Agent by setting tool and environment
+configurations. All the templates are open-source and published under
+the [google-gemini/gemini-managed-agents-templates](https://github.com/google-gemini/gemini-managed-agents-templates/) repository. Exploring these templates is a great way to learn how to build and structure your own managed agent.
+
+For example, when you pick the AI Radio template, it enables all the allowed
+tools, and links a specialized `AGENTS.md` file and skills for radio show
+production. You can view these settings on the Playground UI under the
+**Environment** section, by clicking on the **Sources** button.
+
+> [!IMPORTANT]
+> **Important:** When you run these templates, the agent inside the sandbox has access to the Gemini API. It will execute calls using your configured API key, which can incur additional token charges on your account. See [safety and cost
+> management](https://ai.google.dev/gemini-api/docs/aistudio-agents#safety-and-cost-management) section for more details.
+
+## Tool configuration
+
+Under the Agent settings in the Playground, you can toggle access to the
+following built-in tools:
+
+- **Google Search:** Access the open web for real-time information grounding.
+- **URL Context:** Fetch and parse the text content of specific web page URLs.
+- **Code Execution:** Run Bash and Python commands directly within the isolated sandbox environment.
+- **Filesystem Tools:** Read, write, list, and delete files inside the workspace.
+
+## Environment Configuration
+
+Managed agents run within a secure, ephemeral Linux sandbox (the environment) that provides the workspace and tools they need to operate. To learn more, see the [managed agent environment](https://ai.google.dev/gemini-api/docs/agent-environment) guide.
+
+### Controlling agent behavior
+
+The agent's behavior, persona, and capabilities are predominantly determined by the files present in its environment. The agent automatically detects and loads configurations from a special `.agents` folder:
+
+- **`AGENTS.md`**: Pre-loaded into the agent's context to define system instructions and persona.
+- **`SKILL.md`** : Located under respective skill folders (e.g., `.agents/skills/my-skill/SKILL.md`) to define specific capabilities and workflows.
+
+### Provisioning the Environment
+
+You can configure the environment to be used by the agent by mounting files to the environment before you start a session. You can either build a new environment by mounting sources, or restore a previous one:
+
+- **To create a new environment** , click **Add Sources** in the Environment settings panel and choose from the following source types:
+
+| Source type | Description | Mounting path |
+|---|---|---|
+| **Inline Files** | Write or paste configuration files, mock datasets, or utility scripts (up to 100KB) directly into the Playground UI. | User-defined destination path (e.g., `/workspace/scripts/parser.py`). |
+| **Google Cloud Storage** | Mount a public or private Cloud Storage bucket. Private buckets require a standard OAuth 2.0 Bearer token. For more information, see [Private sources](https://ai.google.dev/gemini-api/docs/agent-environment#private-sources). | Maps a GCS bucket path (e.g., `gs://your-bucket-name/data/`) to a workspace directory (e.g., `/workspace/data/`). |
+| **GitHub Repositories** | Clone public or private codebases. Private repositories require Basic authentication with your GitHub Personal Access Token (PAT). For more information, see [Private sources](https://ai.google.dev/gemini-api/docs/agent-environment#private-sources). | Cloned directly into `/workspace/` (typically under `/workspace/<repo-name>`). |
+
+- **To restore a previous environment** , you can [reuse an existing environment ID](https://ai.google.dev/gemini-api/docs/aistudio-agents#reusing-an-existing-environment-id) to clone and fork its exact state.
+
+### Reusing an existing environment ID
+
+If you have already spent time setting up a sandbox environment, you don't have to start from scratch. To use an existing environment:
+
+1. Go to the Environments panel in AI Studio and toggle **Type** to **Existing**
+2. Enter the **Environment ID** (e.g., `env_abc123`)
+
+For more information, see [Configure an environment](https://ai.google.dev/gemini-api/docs/agent-environment#configure-an-environment). You can also retrieve the current session's Environment ID from the Environment tab in the UI.
+
+Once you send your first message to the agent, the environment configuration
+becomes fixed for that session. You cannot mount new sources or modify the
+network allowlist while the interaction is actively running.
+
+## Download the environment
+
+Once an environment is created, you can download the environment snapshot at any time using the **Download**
+button in the Environment settings of the AI Studio Playground to retrieve
+environment files as a tarball.
+
+## Safety and Cost Management
+
+### Managing Token Consumption
+
+Unlike a standard chat request that produces a single output, the Antigravity
+Agent executes an autonomous workflow. It plans, runs code, observes results,
+and iterates. This means a single prompt can result in unbounded token
+consumption.
+
+To manage costs, **provide clear termination criteria in your prompts and scope
+the tasks narrowly for the agent** . A good example could be a prompt like
+*Review the pull request and stop once you have generated the markdown summary.
+Do not attempt to write the fix yourself*.
+
+> [!IMPORTANT]
+> **Important:** If you see the agent running for a long time or not going in the right direction (by observing its thoughts and tool calls), you can use the **Stop** button to stop the agent at any time to avoid unnecessary token consumption.
+
+### Additional Costs
+
+By default, all agent templates on the Playground have access to the Gemini API
+service and can make API calls from the environment in order to fulfill
+requests. These may incur additional costs which will not be reflected in token
+consumption.
+
+Similarly, if you add other external services, the agent may incur additional
+costs by calling these services on your behalf.
+
+### Network Allow List
+
+By default, on AI Studio all outbound network requests from within
+your agent's sandbox environment are tightly controlled and restricted to ensure
+security. To grant your agent the ability to reach external APIs, web services,
+or package managers, you must explicitly declare them:
+
+1. Go to the Environments panel in AI Studio.
+2. Select the **rules** button next to **Network**.
+3. In the **Network configuration** panel, click **Add to allowlist** and fill in the relevant details:
+   - **Domain Restriction:** Only the specific domains or wildcard patterns added to the list can be accessed by the agent's virtual machine. For example, you can input exact domains like `api.github.com` or broad patterns like `*.googleapis.com`.
+   - **Add HTTP Header and Token Injection:** Use the **Add HTTP header** option to securely inject required credentials (such as an API token) for a specific domain. These credentials pass safely through an egress proxy and are never exposed directly as raw text inside the agent sandbox.
+
+Always exercise caution when adding domains to your allowlist. Granting the
+agent access to authenticated services means it can act on your behalf, which
+could lead to unintended actions if not carefully monitored.
+
+> [!NOTE]
+> **Important:**
+>
+> - Authenticated Gemini API (using your linked API key) is enabled by default for all agent calls through AI Studio Playground.
+> - When you use the API, the network is open by default. See [API documentation](https://ai.google.dev/gemini-api/docs/agent-environment#network-configuration) for details.
+
+### Credentials best practices
+
+If your workflow requires the agent to authenticate with external services, you
+are responsible for provisioning and scoping those credentials. Follow these
+guidelines to reduce risk:
+
+- **Use least-privilege credentials:** Create service accounts or API keys with only the permissions your agent needs. Avoid passing credentials with broad or administrative access.
+- **Prefer short-lived tokens:** Where possible, use time-limited credentials or tokens that expire rather than long-lived API keys.
+- **Assume full access:** The agent may use any credential it has access to in order to complete the task you have given it. Only provide credentials whose full scope of access you are willing to grant.
+- **Rotate credentials regularly:** Treat credentials shared with the agent the same way you would treat any programmatic credential; rotate them on a regular schedule.
+
+### Connecting external tools and APIs
+
+You can connect external tools and APIs (such as Model Context Protocol / MCP
+servers) to extend the agent's capabilities. When doing so:
+
+- Only connect tools from sources you trust. A malicious or poorly written tool could expose data or perform unintended actions.
+- Configure tools with the minimum permissions required for your use case. If a tool supports read-only mode, prefer that unless writes are strictly necessary.
+- Before connecting a tool to a production data source, test it against sample or synthetic data to verify the agent uses it as expected.
+
+### Human oversight
+
+Agents can reason, plan, and execute multi-step workflows with a high degree of
+autonomy. While this is powerful, it also means you should apply appropriate
+oversight; especially for tasks that modify data or interact with external
+systems.
+
+Always verify critical outputs such as generated code, data transformations, or
+configuration changes before you deploy them.
+
+
+### Build Android Apps in Google AI Studio ###
+
+# Build Android Apps in Google AI Studio
+
+Google AI Studio lets you build native Android apps from a natural language
+prompt. Describe the app you want, and the
+[Antigravity Agent](https://ai.google.dev/gemini-api/docs/aistudio-build-mode#antigravity-agent)
+generates a complete Kotlin and [Jetpack Compose](https://developer.android.com/develop/ui/compose)
+project. From your browser, you can preview your app in a browser-based Android emulator, install
+it on a physical device, and publish it for testing.
+
+> [!NOTE]
+> **Note:** Android apps in AI Studio are client-side only. Features that require a server-side runtime, such as [Firebase integration](https://ai.google.dev/gemini-api/docs/aistudio-fullstack#firebase-integration), [Google Workspace APIs](https://ai.google.dev/gemini-api/docs/aistudio-fullstack#workspace), [secrets management](https://ai.google.dev/gemini-api/docs/aistudio-fullstack#secrets), and [multiplayer](https://ai.google.dev/gemini-api/docs/aistudio-fullstack#multiplayer), are available for web apps only.
+
+## Get started
+
+To start building an Android app:
+
+1. Go to [Build mode](https://aistudio.google.com/apps) in Google AI Studio using the left-hand navigation panel.
+2. Select **Android** from the platform picker.
+3. Enter a prompt describing the app you want to build (for example, *"Create a daily task tracker with local storage"* or *"Build a simple calculator"*).
+4. The agent generates the project and launches it in the browser-based Android emulator.
+
+You can then iterate on your app using the chat panel, just like the web
+experience. The agent manages all files in your Android project and propagates
+changes across the codebase.
+
+## Browser-based Android emulator
+
+The Android emulator runs entirely in the cloud and streams to your browser.
+You don't need to install the Android SDK, Android Studio, or a local emulator.
+
+The emulator provides:
+
+- **Pixel-like device simulation**: tap, scroll, and interact with your app just like on a real device.
+- **Rotation support**: toggle between portrait and landscape orientation.
+- **Live preview**: when the agent makes code changes, the app rebuilds and the emulator refreshes automatically.
+
+### Emulator limitations
+
+The browser-based emulator doesn't support all hardware features. The following
+are not available in the emulator:
+
+- Camera and photo capture
+- NFC and Bluetooth
+- GPS (location is simulated)
+- Google Play services (Google Sign-In, Maps, and other Play services features work on a real device but not in the emulator)
+
+## Install on a device with ADB
+
+You can install the built APK directly on a physical Android device connected
+to your computer using USB. This uses
+[WebUSB](https://developer.chrome.com/docs/capabilities/usb) to
+communicate with your device through the browser. No local ADB installation
+is required.
+
+### Prerequisites
+
+- A Chrome or Edge browser that supports WebUSB.
+- An Android device with [Developer Options and USB Debugging](https://developer.android.com/studio/debug/dev-options) enabled.
+- A USB cable connecting your device to your computer.
+
+### Install the app on your device
+
+1. Click **Install on Device** in the preview panel.
+2. Select your Android device from the browser's USB device picker.
+3. The APK is transferred and installed on your device.
+4. The app launches automatically.
+
+> [!NOTE]
+> **Note:** Your device may show an **"Allow USB debugging"** prompt the first time you connect. You must accept this to proceed.
+
+## Publish to the Play Store
+
+You can publish your Android app to the
+[Google Play Console](https://play.google.com/console) internal
+testing track, which lets you distribute the app to up to 100 testers.
+
+### Prerequisites
+
+- A [Google Play Developer account](https://play.google.com/console/signup) (requires a one-time $25 registration fee).
+- A completed developer profile in the Play Console.
+
+### Publish your app
+
+1. Open **Settings \> Publish** in Google AI Studio.
+2. Click **Publish to Play Store**.
+3. Authenticate with your Google Play Developer account.
+4. AI Studio signs the APK, creates the app listing (or uploads a new version), and publishes to the internal testing track.
+5. You receive a link to share with your testers.
+
+AI Studio manages APK signing automatically using a managed keystore. You can
+customize the app listing (icon, screenshots, description) later in the Play
+Console.
+
+> [!NOTE]
+> **Note:** Publishing is limited to the **internal testing track** only. Production releases must be managed directly in the Google Play Console.
+
+## What's generated
+
+When you build an Android app, the agent generates a standard Gradle-based
+project with the following structure:
+
+- **Build configuration** : `build.gradle.kts` files (project and app level) using Kotlin DSL.
+- **UI layer** : [Jetpack Compose](https://developer.android.com/develop/ui/compose) components with [Material 3](https://m3.material.io/) theming.
+- **Architecture**: single-activity architecture with ViewModels and data classes.
+- **Resources** : `AndroidManifest.xml`, drawables, strings, and other Android resources.
+
+The agent automatically manages Gradle dependencies, adding packages from Maven
+and Google repositories as needed.
+
+You can view and edit the generated code using the **Code** tab in the preview
+panel. To continue development in Android Studio, download the project as a
