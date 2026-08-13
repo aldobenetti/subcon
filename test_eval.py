@@ -47,19 +47,19 @@ def check_llama_server_connection():
         print("Assicurati di aver avviato 'server.py' in un altro terminale prima di eseguire questo script.")
         sys.exit(1)
 
-def run_inquisitor(skills_content: str) -> list:
-    """Inquisitor (Agente 1): legge skills.txt e genera 10 quesiti di test in formato JSON."""
-    print("\n🔍 [Inquisitor] Generazione dei 10 quesiti di test basati su skills.txt...")
+def run_inquisitor(skills_content: str, num_questions: int = 10) -> list:
+    """Inquisitor (Agente 1): legge skills.txt e genera N quesiti di test in formato JSON."""
+    print(f"\n🔍 [Inquisitor] Generazione di {num_questions} quesiti di test basati su skills.txt...")
     
     system_instruction = (
         "Sei Inquisitor, un ingegnere di test esperto. Il tuo compito è analizzare la knowledge base fornita "
-        "ed elaborare esattamente 10 quesiti rigorosi (tecnici, procedurali e relativi a casi limite o policy) "
+        f"ed elaborare esattamente {num_questions} quesiti rigorosi (tecnici, procedurali e relativi a casi limite o policy) "
         "per testare le capacità di un'Unità di Memoria Esterna.\n"
         "Devi restituire UNICAMENTE un array JSON valido composto da oggetti con la seguente struttura:\n"
         "[\n  {\"id\": 1, \"question\": \"...\"},\n  ...\n]"
     )
     
-    prompt = f"<knowledge_base>\n{skills_content}\n</knowledge_base>\n\nGenera esattamente 10 quesiti di test in formato JSON puro."
+    prompt = f"<knowledge_base>\n{skills_content}\n</knowledge_base>\n\nGenera esattamente {num_questions} quesiti di test in formato JSON puro."
     
     response = server.client.interactions.create(
         model=server.GEMINI_MODEL,
@@ -182,17 +182,46 @@ def main():
     with open(server.KNOWLEDGE_FILE, "r", encoding="utf-8") as f:
         skills_content = f.read()
         
-    # 3. Inquisitor genera i 10 quesiti
-    questions = run_inquisitor(skills_content)
-    
-    # 4. Esecuzione dei quesiti su llama-server e valutazione iterativa con Judge
-    print("\n⚙️ [Execution & Judge] Interrogazione di llama-server e valutazione iterativa...")
+    # 3. Caricamento dei risultati preesistenti (per una eventuale ripresa)
+    output_json_path = "eval_results.json"
     full_evaluations = []
+    if os.path.exists(output_json_path):
+        try:
+            with open(output_json_path, "r", encoding="utf-8") as jf:
+                loaded = json.load(jf)
+                if isinstance(loaded, list):
+                    full_evaluations = loaded
+        except Exception as e:
+            print(f"⚠️ File '{output_json_path}' non leggibile ({e}). Si riparte da zero.")
+
+    if full_evaluations:
+        print(f"\n📂 Il file '{output_json_path}' contiene già {len(full_evaluations)} domande elaborate.")
+        proseguire = input("Vuoi proseguire aggiungendo nuove domande? [s/N]: ").strip().lower()
+        if proseguire in ("s", "si", "y", "yes"):
+            num_questions = ask_number("Quante domande aggiuntive vuoi elaborare? [default 10]: ")
+        else:
+            print("OK, si riparte da zero con un nuovo set di domande.")
+            full_evaluations = []
+            num_questions = ask_number("Quante domande vuoi elaborare? [default 10]: ")
+    else:
+        num_questions = ask_number("Quante domande vuoi elaborare? [default 10]: ")
+        
+    # 4. Inquisitor genera i nuovi quesiti
+    questions = run_inquisitor(skills_content, num_questions=num_questions)
     
-    for idx, q_item in enumerate(questions, start=1):
-        q_id = q_item.get("id", idx)
-        question_text = q_item.get("question", "")
-        print(f"\n--- Test {idx}/10 (ID: {q_id}) ---")
+    # 5. Esecuzione dei quesiti su llama-server e valutazione iterativa con Judge
+    print("\n⚙️ [Execution & Judge] Interrogazione di llama-server e valutazione iterativa...")
+    already_evaluated = len(full_evaluations)
+    total_tests = already_evaluated + len(questions)
+    next_id = max((item.get("id", 0) for item in full_evaluations), default=0) + 1
+    
+    for i, q_item in enumerate(questions, start=1):
+        question_text = (q_item.get("question") or "").strip()
+        if not question_text:
+            continue
+        q_id = next_id
+        next_id += 1
+        print(f"\n--- Test {already_evaluated + i}/{total_tests} (ID: {q_id}) ---")
         print(f"Domanda: {question_text}")
         
         # Interrogazione llama-server (sfruttando prompt cache in server.py)
@@ -215,7 +244,7 @@ def main():
             voto = 0
             valutazione = f"Errore di valutazione: {e}"
             
-        # Salvataggio dati completi
+        # Aggiornamento del file JSON completo ad ogni step
         full_evaluations.append({
             "id": q_id,
             "domanda": question_text,
@@ -223,14 +252,13 @@ def main():
             "voto": voto,
             "valutazione_estesa": valutazione
         })
-        
-    # Salvataggio su file JSON intermedio
-    output_json_path = "eval_results.json"
-    with open(output_json_path, "w", encoding="utf-8") as jf:
-        json.dump(full_evaluations, jf, ensure_ascii=False, indent=2)
+        with open(output_json_path, "w", encoding="utf-8") as jf:
+            json.dump(full_evaluations, jf, ensure_ascii=False, indent=2)
+        print(f"💾 Stato aggiornato su '{output_json_path}' ({len(full_evaluations)} domande totali).")
+
     print(f"\n💾 Risultati completi salvati su '{output_json_path}'.")
     
-    # 5. God genera il resoconto globale
+    # 6. God genera il resoconto globale sull'intero file (senza domande e risposte)
     god_report = run_god_summary(full_evaluations)
     
     print("\n" + "=" * 60)
@@ -239,6 +267,17 @@ def main():
     print(god_report)
     print("=" * 60)
     print("✅ Processo di valutazione completato con successo!")
+
+def ask_number(prompt: str, default: int = 10) -> int:
+    """Chiede all'utente un numero di domande; in assenza di input usa il default."""
+    try:
+        raw = input(prompt).strip()
+        if not raw:
+            return default
+        value = int(raw)
+        return value if value > 0 else default
+    except ValueError:
+        return default
 
 if __name__ == "__main__":
     main()
