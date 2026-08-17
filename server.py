@@ -11,13 +11,39 @@ import time
 import urllib.request
 from google import genai
 
+# ==========================================
+# 0. CONFIGURAZIONE
+# ==========================================
+
+MODEL_PATH = r"T:\llm\models\Qwen3.5-2B-Q4_K_M.gguf"
+LLAMA_SERVER_EXE = r"llama-bin\llama-server.exe"
+LLAMA_HOST = "127.0.0.1"
+LLAMA_PORT = 8081
+LLAMA_CTX = 131072
+LLAMA_PARALLEL = 1
+LLAMA_CACHE_TYPE_K = "q4_0"
+LLAMA_CACHE_TYPE_V = "q4_0"
+LLAMA_FLASH_ATTN = "on"
+LLAMA_TEMPERATURE = 0.7
+LLAMA_TOP_P = 0.8
+LLAMA_TOP_K = 20
+LLAMA_MIN_P = 0.0
+LLAMA_PRESENCE_PENALTY = 1.5
+LLAMA_REPEAT_PENALTY = 1.0
+LLAMA_BATCH_SIZE = 8192
+LLAMA_UBATCH_SIZE = 1024
+LLAMA_LOG_FILE = "llama-server.log"
+LLAMA_MAX_OUTPUT_TOKENS = 4096
+LLAMA_LOG_VERBOSE = True
+KNOWLEDGE_FILE = "skills-small.txt"
+
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8")
 
 # ==========================================
-# 1. CONFIGURAZIONE E API KEY
+# 1. API KEY
 # ==========================================
 try:
     with open('config.json', 'r', encoding='utf-8') as f:
@@ -77,27 +103,7 @@ def create_interaction_with_retry(model, system_instruction, input_value,
 # ==========================================
 # 2. SETUP MEMORIA LOCALE (llama-server)
 # ==========================================
-MODEL_PATH = r"T:\llm\models\Qwen3.5-2B-Q4_K_M.gguf"
-LLAMA_SERVER_EXE = r"llama-bin\llama-server.exe"
-LLAMA_HOST = "127.0.0.1"
-LLAMA_PORT = 8081
-LLAMA_CTX = 131072
-LLAMA_PARALLEL = 1
-LLAMA_CACHE_TYPE_K = "q4_0"
-LLAMA_CACHE_TYPE_V = "q4_0"
-LLAMA_FLASH_ATTN = "on"
-LLAMA_TEMPERATURE = 0.7
-LLAMA_TOP_P = 0.8
-LLAMA_TOP_K = 20
-LLAMA_MIN_P = 0.0
-LLAMA_PRESENCE_PENALTY = 1.5
-LLAMA_REPEAT_PENALTY = 1.0
-LLAMA_BATCH_SIZE = 8192
-LLAMA_UBATCH_SIZE = 1024
-LLAMA_LOG_FILE = "llama-server.log"
-LLAMA_MAX_OUTPUT_TOKENS = 4096
-LLAMA_LOG_VERBOSE = True
-KNOWLEDGE_FILE = "skills-small.txt"
+
 
 if not os.path.exists(KNOWLEDGE_FILE):
     with open(KNOWLEDGE_FILE, "w", encoding="utf-8") as f:
