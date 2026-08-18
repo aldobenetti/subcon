@@ -4,6 +4,7 @@ import ctypes.wintypes
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 import threading
@@ -21,8 +22,8 @@ LLAMA_HOST = "127.0.0.1"
 LLAMA_PORT = 8081
 LLAMA_CTX = 131072
 LLAMA_PARALLEL = 1
-LLAMA_CACHE_TYPE_K = "q4_0"
-LLAMA_CACHE_TYPE_V = "q4_0"
+LLAMA_CACHE_TYPE_K = "q8_0"
+LLAMA_CACHE_TYPE_V = "q8_0"
 LLAMA_FLASH_ATTN = "on"
 LLAMA_TEMPERATURE = 0.7
 LLAMA_TOP_P = 0.8
@@ -31,11 +32,22 @@ LLAMA_MIN_P = 0.0
 LLAMA_PRESENCE_PENALTY = 1.5
 LLAMA_REPEAT_PENALTY = 1.0
 LLAMA_BATCH_SIZE = 8192
-LLAMA_UBATCH_SIZE = 1024
+LLAMA_UBATCH_SIZE = 512
+LLAMA_LOAD_MODE = "none"
+LLAMA_THREADS = 4
+LLAMA_THREADS_BATCH = 4
+LLAMA_PRIO = None
+LLAMA_PRIO_BATCH = None
+LLAMA_POLL = None
+LLAMA_POLL_BATCH = None
+LLAMA_CPU_MASK = None
+LLAMA_CPU_STRICT = None
+LLAMA_CPU_MASK_BATCH = None
+LLAMA_CPU_STRICT_BATCH = None
 LLAMA_LOG_FILE = "llama-server.log"
 LLAMA_MAX_OUTPUT_TOKENS = 4096
-LLAMA_LOG_VERBOSE = True
-KNOWLEDGE_FILE = "skills-small.txt"
+LLAMA_LOG_VERBOSITY = 4
+KNOWLEDGE_FILE = "skills-medium.txt"
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -127,11 +139,18 @@ def llama_server_url(path: str, port: int = LLAMA_PORT, host: str = LLAMA_HOST) 
     return f"http://{host}:{port}{path}"
 
 
-def build_llama_server_cmd(*, model_path=MODEL_PATH, host=LLAMA_HOST, port=LLAMA_PORT,
+def build_llama_server_cmd(*, model_path=MODEL_PATH, server_exe=LLAMA_SERVER_EXE,
+                           host=LLAMA_HOST, port=LLAMA_PORT,
                            ctx_size=LLAMA_CTX, n_gpu_layers=-1, reasoning="off",
                            parallel=LLAMA_PARALLEL, flash_attn=LLAMA_FLASH_ATTN, spec_type=None,
                            spec_draft_n_max=None, cache_type_k=LLAMA_CACHE_TYPE_K, cache_type_v=LLAMA_CACHE_TYPE_V,
                            batch_size=LLAMA_BATCH_SIZE, ubatch_size=LLAMA_UBATCH_SIZE,
+                           load_mode=LLAMA_LOAD_MODE, threads=LLAMA_THREADS, threads_batch=LLAMA_THREADS_BATCH,
+                           prio=LLAMA_PRIO, prio_batch=LLAMA_PRIO_BATCH,
+                           poll=LLAMA_POLL, poll_batch=LLAMA_POLL_BATCH,
+                           cpu_mask=LLAMA_CPU_MASK, cpu_strict=LLAMA_CPU_STRICT,
+                           cpu_mask_batch=LLAMA_CPU_MASK_BATCH, cpu_strict_batch=LLAMA_CPU_STRICT_BATCH,
+                           log_verbosity=LLAMA_LOG_VERBOSITY,
                            temperature=LLAMA_TEMPERATURE, top_p=LLAMA_TOP_P, top_k=LLAMA_TOP_K,
                            min_p=LLAMA_MIN_P, presence_penalty=LLAMA_PRESENCE_PENALTY,
                            repeat_penalty=LLAMA_REPEAT_PENALTY,
@@ -139,15 +158,15 @@ def build_llama_server_cmd(*, model_path=MODEL_PATH, host=LLAMA_HOST, port=LLAMA
     """Costruisce la command line di llama-server. I flag opzionali vengono
     aggiunti solo se valorizzati (not None)."""
     cmd = [
-        LLAMA_SERVER_EXE,
+        server_exe,
         "--model", model_path,
         "--host", host,
         "--port", str(port),
         "--n-gpu-layers", str(n_gpu_layers),
         "--ctx-size", str(ctx_size),
     ]
-    if LLAMA_LOG_VERBOSE:
-        cmd += ["-lv", "5"]
+    if log_verbosity is not None:
+        cmd += ["-lv", str(log_verbosity)]
     if reasoning is not None:
         cmd += ["--reasoning", reasoning]
     if parallel is not None:
@@ -166,6 +185,28 @@ def build_llama_server_cmd(*, model_path=MODEL_PATH, host=LLAMA_HOST, port=LLAMA
         cmd += ["--batch-size", str(batch_size)]
     if ubatch_size is not None:
         cmd += ["--ubatch-size", str(ubatch_size)]
+    if load_mode is not None:
+        cmd += ["--load-mode", load_mode]
+    if threads is not None:
+        cmd += ["--threads", str(threads)]
+    if threads_batch is not None:
+        cmd += ["--threads-batch", str(threads_batch)]
+    if prio is not None:
+        cmd += ["--prio", str(prio)]
+    if prio_batch is not None:
+        cmd += ["--prio-batch", str(prio_batch)]
+    if poll is not None:
+        cmd += ["--poll", str(poll)]
+    if poll_batch is not None:
+        cmd += ["--poll-batch", str(poll_batch)]
+    if cpu_mask is not None:
+        cmd += ["--cpu-mask", str(cpu_mask)]
+    if cpu_strict is not None:
+        cmd += ["--cpu-strict", str(cpu_strict)]
+    if cpu_mask_batch is not None:
+        cmd += ["--cpu-mask-batch", str(cpu_mask_batch)]
+    if cpu_strict_batch is not None:
+        cmd += ["--cpu-strict-batch", str(cpu_strict_batch)]
     if temperature is not None:
         cmd += ["--temp", str(temperature)]
     if top_p is not None:
@@ -188,9 +229,9 @@ _CONSOLE_LOGGING_ENABLED = True
 _WINDOWS_JOB = None
 
 
-def log_llama_output(line: str):
-    """Funzione di log centralizzata: scrive sempre su file di log (append) e se attivo, stampa su console."""
-    with open(LLAMA_LOG_FILE, "a", encoding="utf-8") as f:
+def log_llama_output(line: str, log_file: str = LLAMA_LOG_FILE):
+    """Funzione di log centralizzata: scrive sempre su file (append) e se attivo, stampa su console."""
+    with open(log_file, "a", encoding="utf-8") as f:
         f.write(line + "\n")
     if _CONSOLE_LOGGING_ENABLED:
         print(line)
@@ -215,20 +256,30 @@ def assign_to_job(proc):
             pass
 
 
-def _read_output_stream(proc):
+def _read_output_stream(proc, log_file):
     while True:
         line = proc.stdout.readline()
         if not line and proc.poll() is not None:
             break
         if line:
             decoded = line.decode("utf-8", errors="replace").rstrip("\r\n")
-            log_llama_output(decoded)
+            log_llama_output(decoded, log_file)
 
 
-def start_llama_server(log_file=LLAMA_LOG_FILE, register_exit=True, **overrides):
-    """Avvia llama-server con stdout piped e thread di log in background."""
-    # Inizializza il file di log con "w" come richiesto
-    with open(log_file, "w", encoding="utf-8"):
+def start_llama_server(log_file=LLAMA_LOG_FILE, log_mode="w", register_exit=True,
+                       console_logging=None, **overrides):
+    """Avvia llama-server con stdout piped e thread di log in background.
+
+    log_mode: "w" tronca il file di log (default), "a" lo appende al contenuto
+    precedentemente presente (utile per sessioni consecutive sullo stesso file).
+    console_logging: se False non stampa i log nella console corrente
+    (default: comportamento modulare _CONSOLE_LOGGING_ENABLED).
+    """
+    global _CONSOLE_LOGGING_ENABLED
+    if console_logging is not None:
+        _CONSOLE_LOGGING_ENABLED = console_logging
+
+    with open(log_file, log_mode, encoding="utf-8"):
         pass
 
     cmd = build_llama_server_cmd(**overrides)
@@ -241,7 +292,7 @@ def start_llama_server(log_file=LLAMA_LOG_FILE, register_exit=True, **overrides)
 
     assign_to_job(proc)
 
-    t = threading.Thread(target=_read_output_stream, args=(proc,), daemon=True)
+    t = threading.Thread(target=_read_output_stream, args=(proc, log_file), daemon=True)
     t.start()
     _OPEN_LOGS[proc.pid] = (proc, t)
 
@@ -257,7 +308,82 @@ def stop_llama_server(proc):
             proc.wait(timeout=10)
         except subprocess.TimeoutExpired:
             proc.kill()
+            try:
+                proc.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                pass
     _OPEN_LOGS.pop(proc.pid, None)
+
+
+def spawn_log_console(log_file=LLAMA_LOG_FILE):
+    """Apre una finestra console separata che mostra in tempo reale il log del server."""
+    if sys.platform != "win32":
+        return None
+    abs_path = os.path.abspath(log_file)
+    if not os.path.exists(abs_path):
+        open(abs_path, "a", encoding="utf-8").close()
+    escaped = abs_path.replace("'", "''")
+    ps_command = (
+        "$f = Get-Item -LiteralPath '" + escaped + "';"
+        "Get-Content -LiteralPath $f.FullName -Wait -Tail 50"
+    )
+    return subprocess.Popen(
+        ["powershell", "-NoExit", "-Command", ps_command],
+        creationflags=subprocess.CREATE_NEW_CONSOLE,
+    )
+
+
+def gpu_memory_used_mb():
+    """Restituisce la VRAM attualmente usata (MB) letta da nvidia-smi (0 se non disponibile)."""
+    try:
+        out = subprocess.run(
+            ["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
+            capture_output=True, text=True, timeout=5,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        line = (out.stdout or "").strip()
+        if line:
+            return int(line.splitlines()[0])
+    except Exception:
+        pass
+    return 0
+
+
+def port_in_use(port=LLAMA_PORT, host=LLAMA_HOST):
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.settimeout(0.5)
+            return s.connect_ex((host, port)) == 0
+    except Exception:
+        return False
+
+
+def wait_for_llama_stop(proc, port=LLAMA_PORT, host=LLAMA_HOST, timeout=60,
+                        vram_baseline_mb=None, vram_tolerance_mb=256, silent=False):
+    """Verifica che il server sia stato chiuso correttamente: processo terminato,
+    porta liberata e VRAM tornata ai livelli di baseline (se indicata)."""
+    deadline = time.time() + timeout
+
+    while time.time() < deadline and proc.poll() is None:
+        time.sleep(0.5)
+    if proc.poll() is None:
+        raise RuntimeError("llama-server non è terminato dopo la richiesta di stop.")
+
+    while time.time() < deadline and port_in_use(port, host):
+        time.sleep(1)
+
+    if vram_baseline_mb is not None:
+        while time.time() < deadline:
+            used = gpu_memory_used_mb()
+            if used <= vram_baseline_mb + vram_tolerance_mb:
+                break
+            time.sleep(1)
+        else:
+            if not silent:
+                print(f"⚠️ VRAM non tornata a baseline dopo {timeout}s "
+                      f"({vram_baseline_mb} MB baseline, attuale {used} MB)")
+    if not silent:
+        print("Server chiuso correttamente, porta e VRAM liberate.")
 
 
 def wait_for_llama_server(proc, port=LLAMA_PORT, host=LLAMA_HOST, timeout=180, silent=False):

@@ -39,6 +39,7 @@ llama-bin/
 # Logs, benchmark outputs and queries
 *.log
 benchmark_results.json
+benchmark_*_results.json
 query/
 eval_results.json
 
